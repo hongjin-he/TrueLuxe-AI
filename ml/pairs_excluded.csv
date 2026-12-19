@@ -1,0 +1,22 @@
+pair,reason
+p000,label text still visible after crop
+p008,label text still visible after crop
+p012,label text still visible after crop
+p015,emoji sticker only on the fake crop
+p017,label text still visible after crop
+p019,label text still visible after crop
+p025,label letter still visible after crop
+p026,label letters still visible after crop
+p028,label letters still visible after crop
+p029,label letters still visible after crop
+p036,label letters still visible after crop
+p041,label text still visible after crop
+p046,label text still visible after crop
+p047,label text still visible after crop
+p048,label text still visible after crop
+p049,label text still visible after crop
+p051,label text still visible after crop
+p052,label text still visible after crop
+p053,label text still visible after crop
+p061,the two panels show different products (a Nike Air Force 1 in the fake panel)
+p054,tesseract still finds a label word
