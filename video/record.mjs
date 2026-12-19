@@ -31,8 +31,8 @@ const srt = (t) => { const ms = Math.round(t * 1000); const h = Math.floor(ms / 
 
 async function main() {
   fs.mkdirSync(outDir, { recursive: true });
-  const srv = baseArg ? null : await serve(path.resolve(here, '../docs'), 8765);
-  const base = baseArg || 'http://127.0.0.1:8765/';
+  const srv = baseArg ? null : await serve(path.resolve(here, '../docs'), 8771);
+  const base = baseArg || 'http://127.0.0.1:8771/';
   const browser = await puppeteer.launch({ executablePath: CHROME, headless: 'new', defaultViewport: { width: W, height: H },
     args: ['--no-first-run', '--disable-features=Translate', `--window-size=${W},${H}`, '--lang=zh-CN', '--hide-scrollbars'] });
   const page = await browser.newPage();
@@ -47,7 +47,7 @@ async function main() {
   const caption = async (text) => page.evaluate((t) => {
     let el = document.getElementById('__cap');
     if (!el) { el = document.createElement('div'); el.id = '__cap';
-      el.style.cssText = 'position:fixed;left:50%;bottom:22px;transform:translateX(-50%);max-width:1100px;z-index:99999;background:rgba(20,17,13,.86);color:#f6efe2;font:500 24px/1.45 "PingFang SC","Hiragino Sans GB",sans-serif;padding:12px 22px;border-radius:12px;text-align:center;box-shadow:0 6px 24px rgba(0,0,0,.25)';
+      el.style.cssText = 'pointer-events:none;position:fixed;left:50%;bottom:22px;transform:translateX(-50%);max-width:1100px;z-index:99999;background:rgba(20,17,13,.86);color:#f6efe2;font:500 24px/1.45 "PingFang SC","Hiragino Sans GB",sans-serif;padding:12px 22px;border-radius:12px;text-align:center;box-shadow:0 6px 24px rgba(0,0,0,.25)';
       document.body.appendChild(el); }
     el.style.display = t ? 'block' : 'none'; el.textContent = t || '';
   }, text);
@@ -77,7 +77,8 @@ async function main() {
   for (const step of SCRIPTS[which]) {
     if (step.say !== undefined) await say(step.say);
     if (step.do) await step.do(ctx);
-    if (step.wait) await sleep(step.wait);
+    // the long cut holds each caption longer so it can be read (and voiced) at a natural pace
+    if (step.wait) await sleep(step.wait * (which === 'long' ? 1.9 : 1));
   }
   await say(null);
   await sleep(500);

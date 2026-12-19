@@ -45,7 +45,7 @@ def chart_truth():
     fig, ax = plt.subplots(figsize=(7.2, 3.8), dpi=200)
     cols = ["#9c9488", "#b4372f", "#b7791f", "#2f7d4f"]
     ax.bar(names, vals, color=cols, width=0.62, yerr=[[v - l for v, l in zip(vals, lo)], [h - v for v, h in zip(vals, hi)]], capsize=4, ecolor="#555")
-    ax.axhline(0.5, color="#333", ls="--", lw=1); ax.text(3.42, 0.51, "抛硬币 50%", ha="right", fontsize=9, color="#333")
+    ax.axhline(0.5, color="#333", ls="--", lw=1); ax.text(-0.42, 0.52, "抛硬币 50%", ha="left", fontsize=9, color="#333")
     for i, v in enumerate(vals):
         ax.text(i, v + 0.06, pct(v), ha="center", fontsize=13, weight="bold")
     ax.set_ylim(0, 1.08); ax.set_yticks([0, .25, .5, .75, 1]); ax.set_yticklabels(["0", "25%", "50%", "75%", "100%"])
@@ -128,8 +128,8 @@ def frame(title, tag, n):
     return s
 
 
-def stat(s, x, y, big, small, color=INK, w=2.9):
-    box(s, x, y, w, 1.45, fill=RGBColor(0xFF, 0xFF, 0xFF), line=RGBColor(0xE6, 0xDF, 0xD3))
+def stat(s, x, y, big, small, color=INK, w=2.9, h=1.45):
+    box(s, x, y, w, h, fill=RGBColor(0xFF, 0xFF, 0xFF), line=RGBColor(0xE6, 0xDF, 0xD3))
     text(s, x + 0.2, y + 0.12, w - 0.4, 0.7, big, size=30, bold=True, color=color)
     text(s, x + 0.2, y + 0.8, w - 0.4, 0.6, small, size=12, color=MUTE)
 
@@ -148,10 +148,10 @@ text(s, 0.9, 6.2, 11.5, 0.8, "Hackbridge Global AI Hackathon 2027 · 赛道 05 A
 
 # 2 problem
 s = frame("问题：二手奢侈品卡在「信任」上", "问题价值 20%", 2)
-stat(s, 0.6, 1.4, "$210–220B", "全球二手时尚与奢侈品市场（2025），2030 年预计 $320–360B，年增约 10%（BCG × Vestiaire）", w=4.0)
-stat(s, 4.8, 1.4, "几天 · ¥百元级", "寄送实物鉴定的时间与费用（闲鱼验货宝箱包约 ¥100–200，第三方报道，以 App 内为准）", w=4.0)
-stat(s, 9.0, 1.4, "$119+/月", "Entrupy 起步套餐，并且要配它的专用显微镜硬件（官网定价页）", w=3.75)
-text(s, 0.6, 3.2, 12.1, 3.5, [
+stat(s, 0.6, 1.3, "$210–220B", "全球二手时尚与奢侈品（2025）；2030 年 $320–360B（BCG × Vestiaire）", w=4.0, h=1.6)
+stat(s, 4.8, 1.3, "几天 · ¥百元级", "寄检的时间与费用（闲鱼验货宝箱包约 ¥100–200，第三方报道）", w=4.0, h=1.6)
+stat(s, 9.0, 1.3, "$119+/月", "Entrupy 起步套餐，还要配专用硬件（官网）", w=3.75, h=1.6)
+text(s, 0.6, 3.35, 12.1, 3.5, [
     (("买家：", {"bold": True}), "隔着屏幕摸不到实物，怕买到假货，宁可不买。"),
     (("卖家：", {"bold": True}), "正品也难自证，只能被压价，或者把货寄出去等鉴定。"),
     (("平台：", {"bold": True}), "人工鉴定贵、慢、难扩容；还有一类骗局专门盗用别人的正品图卖假货，买家根本分不出。"),

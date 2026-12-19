@@ -50,7 +50,7 @@ const flow = (long) => [
   { do: async ({ page }) => page.waitForSelector('#vres .cert', { timeout: 30000 }) }, { do: scrollTo('#vres', 'start'), wait: long ? 3500 : 2500 },
   { say: '如果有人把结论改掉，签名立刻失效。', do: click('#tamper') },
   { do: async ({ page }) => page.waitForFunction(() => document.querySelector('#vres')?.textContent.includes('签名无效')) }, { do: scrollTo('#vres', 'start'), wait: long ? 4000 : 3200 },
-  { say: `最后说准确率。公开数据上直接训练，交叉验证有 ${naive}；但我们查出这个数字是假的。`, do: go('#/tech'), wait: 1500 },
+  { say: `最后说准确率。公开数据上直接训练，交叉验证有 ${naive}；但我们发现它被数据里的捷径抬高了。`, do: go('#/tech'), wait: 1500 },
   { do: async ({ page }) => page.waitForFunction(() => document.body.textContent.includes('我们为什么不相信')) },
   { do: scrollTo('.card:nth-of-type(3)', 'start'), wait: long ? 5000 : 3500 },
   { say: `在同一张照片切出的真假对照里，它只有 ${ctrl}，跟抛硬币一样。所以我们只放行验证过的部分。`, do: scrollBy(330), wait: long ? 6500 : 5000 },
