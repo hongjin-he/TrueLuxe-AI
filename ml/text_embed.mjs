@@ -5,13 +5,13 @@ import { AutoTokenizer, CLIPTextModelWithProjection } from '@huggingface/transfo
 import { MODEL_ID, DTYPE } from './embed.mjs';
 
 export const PROMPTS = {
-  // what part of the item is in the photo (drives the guided-capture checklist)
+  // what part of the item is in the photo (drives the guided-capture checklist).
+  // 'sole' was dropped: every sole prompt we tried also captured ordinary side views of shoes.
   view: {
-    whole: 'a photo of a whole shoe or bag',
+    whole: ['a photo of a shoe', 'a photo of a handbag', 'a photo of a pair of sneakers'],
     logo: 'a close-up photo of a brand logo',
     stitching: 'a close-up photo of stitching on leather',
     hardware: 'a close-up photo of a metal buckle or zipper',
-    sole: 'a photo of the sole of a shoe',
     label: 'a close-up photo of a tag with printed text and a serial number',
     box: 'a photo of a product box and dust bag',
   },
@@ -44,9 +44,15 @@ async function main() {
   for (const [g, items] of Object.entries(PROMPTS)) {
     out.groups[g] = {};
     for (const [k, text] of Object.entries(items)) {
-      const inp = tok([text], { padding: true, truncation: true });
-      const { text_embeds } = await model(inp);
-      const v = Array.from(text_embeds.data); const n = Math.hypot(...v);
+      // a list of texts is averaged (prompt ensemble)
+      const texts = Array.isArray(text) ? text : [text];
+      const v = new Array(512).fill(0);
+      for (const t of texts) {
+        const { text_embeds } = await model(tok([t], { padding: true, truncation: true }));
+        const e = Array.from(text_embeds.data); const m = Math.hypot(...e);
+        e.forEach((x, i) => { v[i] += x / m; });
+      }
+      const n = Math.hypot(...v);
       out.groups[g][k] = { text, emb: v.map((x) => +(x / n).toFixed(6)) };
     }
   }

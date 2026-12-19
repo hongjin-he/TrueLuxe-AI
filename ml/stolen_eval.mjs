@@ -49,13 +49,14 @@ async function norm(buf) { return sharp(buf).rotate().removeAlpha().resize(1024,
 async function trimmed(buf) {
   const { data, info } = await sharp(buf).raw().ensureAlpha().toBuffer({ resolveWithObject: true });
   const b = trimBox(data, info.width, info.height);
-  if (b.w < 16 || b.h < 16) return buf;
+  if (b.w < 16 || b.h < 16 || (b.w === info.width && b.h === info.height)) return buf;
   return sharp(buf).extract({ left: b.x, top: b.y, width: b.w, height: b.h }).png().toBuffer();
 }
 // query: whole image, content inside uniform borders, centre 70% (all embedded; best match wins)
 async function queryFeatures(buf, embed) {
   const n = await norm(buf); const t = await trimmed(n);
-  const embs = [await embed(n), await embed(t), await embed(await cropFrac(t, QUERY_CROPS[1]))];
+  const e0 = await embed(n);
+  const embs = [e0, t === n ? e0 : await embed(t), await embed(await cropFrac(t, QUERY_CROPS[1]))];
   return { phash: phashFromGray32(await gray32(t)), phash2: phashFromGray32(await gray32(n)), embs };
 }
 
@@ -86,13 +87,24 @@ async function main() {
   console.log('records', recs.length, 'unique', reps.length, 'gallery', gallery.length, 'unseen', unseen.length);
 
   const embed = await loadClip();
-  const featOf = (buf) => queryFeatures(buf, embed);
+  // resumable cache: every computed feature is appended to disk, so an interrupted run picks up where it stopped
+  const cacheFile = path.join(path.dirname(feats), 'stolen_cache.jsonl');
+  const cache = new Map();
+  if (fs.existsSync(cacheFile)) for (const l of fs.readFileSync(cacheFile, 'utf8').split('\n')) { if (l) { try { const o = JSON.parse(l); cache.set(o.k, o.v); } catch {} } }
+  const cw = fs.createWriteStream(cacheFile, { flags: 'a' });
+  const round = (e) => e.map((x) => +x.toFixed(5));
+  const cached = async (k, fn) => { if (cache.has(k)) return cache.get(k); const v = await fn(); cw.write(JSON.stringify({ k, v }) + '\n'); cache.set(k, v); return v; };
+  console.log('cache entries', cache.size);
+  const featOfKey = (k, mk) => cached(k, async () => { const f = await queryFeatures(await mk(), embed); f.embs = f.embs.map(round); return f; });
   let gi = 0;
   for (const g of gallery) {
-    const buf = await norm(fs.readFileSync(path.join(root, g.path)));
-    g.phashFlip = phashFromGray32(await gray32(await sharp(buf).flop().toBuffer()));
-    g.embs = [];
-    for (const c of GALLERY_CROPS) g.embs.push(await embed(await cropFrac(buf, c)));
+    const v = await cached('g|' + g.path, async () => {
+      const buf = await norm(fs.readFileSync(path.join(root, g.path)));
+      const embs = [];
+      for (const c of GALLERY_CROPS) embs.push(round(await embed(await cropFrac(buf, c))));
+      return { phashFlip: phashFromGray32(await gray32(await sharp(buf).flop().toBuffer())), embs };
+    });
+    g.phashFlip = v.phashFlip; g.embs = v.embs;
     if (++gi % 100 === 0) console.log('gallery', gi);
   }
   const pos = [], neg = [];
@@ -101,7 +113,7 @@ async function main() {
   for (const r of qPos) {
     const buf = fs.readFileSync(path.join(root, r.path));
     for (const [t, fn] of Object.entries(TRANSFORMS)) {
-      const f = await featOf(await fn(buf));
+      const f = await featOfKey(`p|${r.path}|${t}`, () => fn(buf));
       pos.push({ t, src: gallery.indexOf(r), split: k % 2, ...search(f, gallery) });
     }
     if (++k % 20 === 0) console.log('pos', k);
@@ -109,8 +121,8 @@ async function main() {
   k = 0;
   for (const r of qNeg) {
     const buf = fs.readFileSync(path.join(root, r.path));
-    for (const t of NEG_TRANSFORMS) { const f = await featOf(await TRANSFORMS[t](buf)); neg.push({ t, split: k % 2, ...search(f, gallery) }); }
-    const f0 = await featOf(buf); neg.push({ t: 'original', split: k % 2, ...search(f0, gallery) });
+    for (const t of NEG_TRANSFORMS) { const f = await featOfKey(`n|${r.path}|${t}`, () => TRANSFORMS[t](buf)); neg.push({ t, split: k % 2, ...search(f, gallery) }); }
+    const f0 = await featOfKey(`n|${r.path}|original`, async () => buf); neg.push({ t: 'original', split: k % 2, ...search(f0, gallery) });
     if (++k % 50 === 0) console.log('neg', k);
   }
 

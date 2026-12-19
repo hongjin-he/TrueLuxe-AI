@@ -1,34 +1,151 @@
 # TrueLuxe AI · 二手奢侈品 AI 鉴定
 
-**一句话：** 卖家用手机按标准角度拍几张照片，TrueLuxe AI 在几秒内完成「盗图检测 + 细节鉴定」，拿不准的转给人工鉴定师复核，最后签发一张扫码即可验真的数字证书。不需要显微镜，也不需要任何专用硬件。
+**在线 Demo：<https://hongjin-he.github.io/TrueLuxe-AI/>**（手机、电脑都能打开；第一次加载要下载约 88 MB 的视觉模型，之后走缓存）
+
+**一句话：** 卖家用手机按标准角度拍几张照片，TrueLuxe AI 在几秒内完成「盗图检测 + 拍照质检 + 细节初筛」，拿不准的转给人工鉴定师复核，最后签发一张扫码即可验真的数字签名证书。不需要显微镜，也不需要任何专用硬件；模型在用户的浏览器里运行，照片不出设备。
 
 > Hackbridge Global AI Hackathon 2027（Cambridge × Hong Kong）· 赛道 05 AI × Business 产业落地
 
 ## 想法（中文）
 
-二手奢侈品买卖最大的障碍是信任。买家隔着屏幕摸不到实物，担心买到假货；卖家明明是正品，却很难自证，只能接受压价，或者把货寄给鉴定机构，等上 3–5 天、付一笔不低的费用。现有的 AI 鉴定工具大多要配专用显微镜，主要服务 B2B 商家，进不了闲鱼这类开放的 C2C 交易流程。线上还有另一类常见骗局：卖家盗用别人的正品图片或官网图来卖假货，买家根本无从分辨。
+二手奢侈品买卖最大的障碍是信任。买家隔着屏幕摸不到实物，担心买到假货；卖家明明是正品，却很难自证，只能接受压价，或者把货寄给鉴定机构，等上几天、付一笔不低的费用。现有的 AI 鉴定工具大多要配专用显微镜，主要服务 B2B 商家，进不了闲鱼这类开放的 C2C 交易流程。线上还有另一类常见骗局：卖家盗用别人的正品图片或官网图来卖假货，买家根本无从分辨。
 
-TrueLuxe AI 把鉴定做成交易流程里的一步，分四层：
+TrueLuxe AI 把鉴定做成交易流程里的一步，分五层：
 
-1. **盗图检测**：用感知哈希加 CLIP 图像向量做以图搜图，查这组照片是不是网图，或者是不是从别人的商品页盗来的。裁剪、压缩、截屏、加水印之后照样能认出来。
-2. **细节鉴定**：针对一个具体品类，用视觉模型分析走线、logo、五金这些细节，给出真伪概率。
-3. **置信度路由**：模型有把握就直接出结果；拿不准（比如遇到「超 A 货」）就自动进入人工鉴定师的复核队列，鉴定师在后台复核并留下理由。
-4. **可验证证书**：每份鉴定结果都签发带数字签名的证书，附二维码，任何人扫码都能核对证书有没有被篡改。
-
-所有准确率数字都由我们在公开数据集上自己测出，写明测试集、样本量和局限，不引用无出处的数字。
+1. **拍照质检**：检查分辨率、清晰度、曝光，并用 CLIP 识别每张照片拍的是哪个部位（整体、Logo、走线、五金、标签），缺哪个角度就提示补拍。
+2. **盗图检测**：感知哈希（pHash，含镜像）加多尺度 CLIP 向量做以图搜图，查这组照片是不是网图或别人的商品图。裁剪、压缩、截屏、加水印之后照样能认出来。
+3. **细节初筛**：CLIP 向量上的线性模型，给出细节分（目前只作参考，见下文评测）。
+4. **置信度路由**：自动放行的门槛是「受控测试准确率的 95% 置信下限 ≥ 95%」。没达到就全部转人工鉴定师；鉴定师在后台看证据、下结论、写理由。
+5. **可验证证书**：结论签成 ECDSA P-256 数字签名证书，整张证书编码在二维码里。任何人扫码都能离线验真，改动任何一个字签名就失效。不需要服务器，也不需要区块链。
 
 ## Idea (English)
 
-Trust is the bottleneck of the second-hand luxury market. Buyers cannot touch the item, so they fear counterfeits; honest sellers cannot easily prove authenticity, so they accept lower prices or ship the item to an authentication service and wait 3–5 days for a costly report. Existing AI authenticators mostly require dedicated microscope hardware and serve B2B merchants, so they do not fit open C2C marketplaces such as Xianyu. A second common fraud is photo theft: a seller lists a fake item using someone else's genuine photos or official product shots.
+Trust is the bottleneck of the second-hand luxury market. Buyers cannot touch the item, so they fear counterfeits; honest sellers cannot easily prove authenticity, so they accept lower prices or ship the item to an authentication service and wait days for a costly report. Existing AI authenticators mostly require dedicated microscope hardware and serve B2B merchants, so they do not fit open C2C marketplaces such as Xianyu. A second common fraud is photo theft: a seller lists a fake item using someone else's genuine photos or official product shots.
 
-TrueLuxe AI turns authentication into one step of the transaction, using nothing but a phone camera:
+TrueLuxe AI turns authentication into one step of the transaction, using nothing but a phone camera, with all inference running on the user's device:
 
-1. **Stolen-photo check** — perceptual hashing plus CLIP embeddings for reverse image search, robust to crops, recompression, screenshots and watermarks.
-2. **Detail authentication** — a vision model scores fine details (stitching, logo, hardware) for one narrow product category and outputs a probability.
-3. **Confidence routing** — confident results are returned instantly; uncertain cases ("super-fakes") go to a human appraiser review queue with a reviewer console.
-4. **Verifiable certificate** — every result is issued as a digitally signed certificate with a QR code that anyone can scan to check it has not been altered.
+1. **Photo quality and coverage** — resolution, sharpness and exposure checks; CLIP recognises which part each photo shows and asks for missing angles.
+2. **Stolen-photo check** — perceptual hashing (mirror-aware) plus multi-crop CLIP embeddings for reverse image search, robust to crops, recompression, screenshots and watermarks.
+3. **Detail pre-screen** — a linear model on CLIP embeddings produces an advisory detail score.
+4. **Confidence routing** — automatic decisions are allowed only when the lower 95% bound of controlled-test accuracy is at least 95%. Until then every case goes to a human appraiser, who reviews the evidence in a console and records a reason.
+5. **Verifiable certificate** — the verdict is signed with ECDSA P-256 and the whole certificate is encoded in a QR code. Anyone can verify it offline; changing one character breaks the signature. No server and no blockchain needed.
 
 Every accuracy number in this repository is measured by us on public data, with the test set, sample size and limitations stated.
+
+## 结果 Results
+
+所有数字由下面「复现」一节的脚本生成，原始结果在 [`docs/results/`](docs/results/)。
+
+### 1. 盗图检测（以图搜图）
+
+把 1,010 张去重后的公开商品图当作「已收录网图」，从中抽 160 张，各做 8 种改图，检查能否找回原图；另取 200 张从未收录的照片（原图、裁剪、压缩各一份）做负样本。一半数据用来选阈值（负样本误报 ≤ 1%），另一半用来测试，下表是测试那一半。网图库每张存 11 个裁剪尺度的 CLIP 向量和正反两个 pHash；查询图取整图、去边框后的图、中心 70% 三个视图。
+
+| 改图方式 | pHash | CLIP | 合并 |
+|---|---|---|---|
+| 裁掉四周 20% | 1% | 100% | 100% |
+| 只留 60%（偏下） | 1% | 54% | 54% |
+| 缩小一半 + JPEG 质量 20 | 99% | 35% | 99% |
+| 左右镜像 | 100% | 88% | 100% |
+| 手机截屏（加价格文字） | 0% | 54% | 54% |
+| 加水印 | 99% | 81% | 100% |
+| 调色 + 旋转 4° | 4% | 69% | 71% |
+| 裁剪 + 缩小压缩 + 水印 | 0% | 11% | 11% |
+| **全部（n=640）** | 38.0% | 61.4% | **73.6%** |
+| 原创照片误报（n=300） | 0.0% | 1.0% | **1.0%** |
+
+### 2. 细节鉴定：我们为什么不相信自己的 89%
+
+数据：Kaggle 公开数据集 *Fake Brand Dataset*（prashanthgolla/fake-brand-data，CC BY-NC 4.0），1,559 张图，含 Gucci、LV、Nike、Adidas、Puma 的「真 / 假」两类。
+
+| 测试 | 结果 |
+|---|---|
+| 直接训练（Gucci，n=335，按近重复分组 5 折 × 3 次交叉验证） | 准确率 **89.1%**（95% 区间 85–92%），AUC 0.94 |
+| 审计：OCR 在「假货」图上读到 FAKE / REAL 等字样的比例 | 假货 30%，正品 2% |
+| 审计：只用文件尺寸、长宽比、字节数猜标签 | AUC 0.68（0.5 为瞎猜） |
+| 审计：同一张图同时被标成真和假 | 15 组（35 张，已剔除） |
+| **受控测试：同一张对比图切出的真 / 假两半，直接训练的模型** | **20/37 = 54%**（p=0.74，和抛硬币没有区别） |
+| 受控测试：CLIP 零样本（"authentic" vs "counterfeit" 提示词） | 20/37 = 54% |
+| 受控测试：用成对样本训练（留一法） | 24/37 = 65%（95% 区间 49–78%，p=0.10） |
+
+正品图多是商家棚拍，假货图多是鉴定帖里带标注的局部特写，模型学到的是拍摄风格。受控测试把拍摄条件固定住（同一个人、同一盏灯、同一部手机），只剩商品本身的差别，结果接近随机。成对训练有提升，但样本只有 37 对，还不显著。学习曲线（6 → 30 对训练样本：57% → 65%）见 Demo 的「评测」页。
+
+**所以产品这样设计：** AI 先做它已经做得可靠的事（盗图检测、拍照质检、角度识别），真假由鉴定师决定；鉴定师每判一件，就多一对同条件的训练样本。自动放行目前是关的，等受控测试的下限达到 95% 才打开。
+
+### 3. 速度
+
+单张照片在浏览器里完成质检、pHash、2–3 次 CLIP 推理和 1,010 × 11 个向量的检索。实测（2026-12-20，M 系列 MacBook，系统负载较高时的 Chrome）：每张 2.4–3.6 秒，页面会显示每张的实际耗时。手机会更慢，还没有实测。模型首次加载约 88 MB，之后走浏览器缓存。
+
+结论很直白：盗图检测对裁剪、镜像、加水印、重压缩已经可靠；对大幅裁剪、截屏和多种改动叠加还不行（11%–54%），这是下一步要补的。
+
+## 架构 Architecture
+
+```mermaid
+flowchart LR
+  A[手机拍照<br/>标准角度] --> B[拍照质检<br/>清晰度/曝光/分辨率]
+  A --> C[CLIP ViT-B/32 q8<br/>浏览器内 WASM]
+  C --> D[部位识别<br/>零样本]
+  C --> E[盗图检测<br/>pHash + 多尺度 CLIP<br/>1,010 张网图库]
+  C --> F[细节初筛 v0<br/>成对训练的线性模型]
+  B & D & E & F --> G{置信度路由<br/>下限 ≥95% 才自动}
+  G -->|盗图命中| H[拦截 + 转人工]
+  G -->|未达门槛| I[鉴定师后台<br/>证据 + 结论 + 理由]
+  I --> J[ECDSA P-256 签名证书<br/>二维码离线验真]
+  I --> K[(成对训练样本<br/>数据飞轮)]
+  K --> F
+```
+
+- 前端：纯静态页面（GitHub Pages），`docs/`。推理用 [transformers.js](https://github.com/huggingface/transformers.js) 加载 `Xenova/clip-vit-base-patch32` 的 8-bit 量化视觉模型。
+- 评测：`ml/` 下的 Node 脚本用**同一个量化模型、同一份 pHash 代码**（`docs/js/phash.js`）计算特征，保证线上线下一致；Python 脚本做审计、交叉验证和受控测试。
+- 证书：`docs/js/cert.js`，WebCrypto ECDSA P-256 + SHA-256，对规范化 JSON 签名。
+
+## 运行步骤 How to run
+
+### 只看 Demo
+打开 <https://hongjin-he.github.io/TrueLuxe-AI/>。「鉴定」页可以用示例照片；「鉴定师」页处理案件、签发证书；「验证」页扫码或粘贴证书验真，还有篡改测试；「评测」页是全部结果。
+
+### 本地运行 Demo
+```bash
+git clone https://github.com/hongjin-he/TrueLuxe-AI.git
+cd TrueLuxe-AI/docs
+python3 -m http.server 8000
+```
+浏览器打开 <http://localhost:8000>。需要联网下载模型（huggingface.co，失败时自动改用 hf-mirror.com）。
+
+### 复现评测（约 1 小时，CPU 即可）
+需要 Node ≥ 20、Python ≥ 3.10、tesseract、Kaggle API。
+```bash
+pip install numpy scikit-learn pillow
+cd ml && npm install && cd ..
+kaggle datasets download -d prashanthgolla/fake-brand-data -p data/raw/fakebrand --unzip
+node ml/text_embed.mjs docs/model/prompts.json
+node ml/embed.mjs data/raw/fakebrand/train data/feats/fakebrand.jsonl
+bash ml/ocr_audit.sh data/raw/fakebrand/train data/ocr
+python3 ml/select_samples.py data/feats/fakebrand.jsonl docs/model/prompts.json data/raw/fakebrand/train docs/samples
+python3 ml/train_eval.py data/feats/fakebrand.jsonl docs/model/prompts.json docs docs/samples/samples.json
+python3 ml/make_pairs.py ml/pairs_annotation.csv data/raw/fakebrand/train data/pairs
+node ml/embed.mjs data/pairs data/feats/pairs.jsonl
+python3 ml/pairs_eval.py data/feats/fakebrand.jsonl data/feats/pairs.jsonl ml/pairs_annotation.csv ml/pairs_excluded.csv docs/model/prompts.json docs/results/pairs_results.json
+node ml/stolen_eval.mjs data/raw/fakebrand/train data/feats/fakebrand.jsonl docs/samples/samples.json docs
+node ml/make_demo_samples.mjs data/raw/fakebrand/train docs
+```
+`ml/pairs_annotation.csv` 是人工从对比图上的文字读出的「哪一半是正品」；`ml/pairs_excluded.csv` 列出裁剪后仍能看到标签字样、因此被剔除的对，以及剔除原因。
+
+### 录制演示视频
+```bash
+cd video && npm install && cd ..
+node video/record.mjs short video/out   # 约 1 分钟
+node video/record.mjs long video/out    # 约 2.5 分钟
+```
+用本机 Chrome 无头模式录屏，字幕直接烧进画面，同时输出 `.srt`。
+
+## 局限 Limitations
+
+- 受控测试只有 37 对（Gucci、LV），置信区间很宽；不同款式、不同部位之间的泛化没有测。
+- 盗图库只有 1,010 张；库变大后近邻更多，误报会上升，阈值需要在大库上重新标定。真实部署要接入爬虫和平台商品库。
+- 演示里的证书用仓库中公开的 demo 私钥在浏览器签名，只能证明流程；正式版私钥放在服务器 HSM，验证方式不变。
+- 案件队列存在浏览器本地（localStorage），没有多用户后端。
+- 数据集许可为 CC BY-NC 4.0，只用于非商业演示；商业化需要自建数据，来源是鉴定师复核产生的成对样本。
+- 商业计划书里「最高 99.86% 识别率」没有出处，本项目不引用。
 
 ## 团队 Team
 
@@ -41,9 +158,7 @@ TrueLuxe AI 的商业构想来自 HKUST ISOM2010 L01 Project Group 9 的商业�
 
 The business concept comes from the HKUST ISOM2010 L01 Group 9 business plan (3 May 2026) by the authors above. All code, models and the demo in this repository are built from scratch for this hackathon.
 
-## 运行步骤 How to run
-
-（12/28 检查点前补充）
+数据与模型：Kaggle *Fake Brand Dataset*（prashanthgolla，CC BY-NC 4.0）；OpenAI CLIP ViT-B/32（MIT），量化版来自 Xenova；transformers.js（Apache-2.0）；qrcode-generator（MIT）。
 
 ---
 仓库第一版登记的想法 CrashReplay 已归档在 [`_archive_crashreplay/`](_archive_crashreplay/)，与本项目无关。

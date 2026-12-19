@@ -78,7 +78,7 @@ textarea { min-height: 70px; }
 .cert .head { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
 .cert .seal { font-family: Georgia, serif; color: var(--gold); letter-spacing: 2px; font-size: 12px; }
 .qr { background: #fff; padding: 8px; border-radius: 10px; display: inline-block; border: 1px solid var(--line); }
-.qr img, .qr svg { display: block; width: 168px; height: 168px; }
+.qr img, .qr svg { display: block; width: 210px; height: 210px; }
 .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; word-break: break-all; }
 .chart { width: 100%; }
 .legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: var(--mute); margin-top: 4px; }

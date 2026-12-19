@@ -1,0 +1,63 @@
+{
+ "thresholds": {
+  "clip": 0.960763619972229,
+  "phash": 5,
+  "clip2": 0.9,
+  "margin": 0.04
+ },
+ "gallery_size": 1010,
+ "n_pos_queries": 640,
+ "n_neg_queries": 300,
+ "per_transform": {
+  "crop80": {
+   "phash": 0.0125,
+   "clip": 1,
+   "fused": 1
+  },
+  "crop60": {
+   "phash": 0.0125,
+   "clip": 0.5375,
+   "fused": 0.5375
+  },
+  "jpeg20": {
+   "phash": 0.9875,
+   "clip": 0.35,
+   "fused": 0.9875
+  },
+  "mirror": {
+   "phash": 1,
+   "clip": 0.875,
+   "fused": 1
+  },
+  "screenshot": {
+   "phash": 0,
+   "clip": 0.5375,
+   "fused": 0.5375
+  },
+  "watermark": {
+   "phash": 0.9875,
+   "clip": 0.8125,
+   "fused": 1
+  },
+  "color_rotate": {
+   "phash": 0.0375,
+   "clip": 0.6875,
+   "fused": 0.7125
+  },
+  "combo": {
+   "phash": 0,
+   "clip": 0.1125,
+   "fused": 0.1125
+  }
+ },
+ "overall": {
+  "phash": 0.3796875,
+  "clip": 0.6140625,
+  "fused": 0.7359375
+ },
+ "false_alarm_rate": {
+  "phash": 0,
+  "clip": 0.01,
+  "fused": 0.01
+ }
+}

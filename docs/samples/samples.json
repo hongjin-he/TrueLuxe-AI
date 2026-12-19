@@ -37,5 +37,23 @@
    "brand": "gucci",
    "truth": "fake"
   }
+ ],
+ "edited": [
+  {
+   "file": "stolen1.jpg",
+   "from": "gucci_genuine/Screenshot 2026-03-13 222348.png",
+   "edit": "phone screenshot with price text",
+   "note": "hand-picked clear case; screenshot recall overall is in stolen_results.json"
+  },
+  {
+   "file": "stolen2.jpg",
+   "from": "gucci_genuine/Screenshot 2026-03-13 221126.png",
+   "edit": "crop 80% + watermark"
+  },
+  {
+   "file": "blurry.jpg",
+   "from": "s1.jpg",
+   "edit": "Gaussian blur sigma 5"
+  }
  ]
 }

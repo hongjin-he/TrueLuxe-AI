@@ -1,17 +1,18 @@
 // In-browser inference: CLIP image embeddings, pHash, photo-quality gate, view coverage,
 // stolen-photo search and the experimental detail score. Nothing leaves the device.
-import { phashFromGray32, hamming, laplacianVar, cosine, trimBox, QUERY_CROPS } from './phash.js';
+import { phashFromGray32, hamming, laplacianVar, cosine, trimBox, QUERY_CROPS } from './phash.js?v=20261220b';
 
 const TF_URL = 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1';
 const MODEL = 'Xenova/clip-vit-base-patch32';
 const base = new URL('..', import.meta.url).href;
+const V = '?v=20261220b';
 
 let T, processor, vision, prompts, gallery, galleryEmb, detail;
 
 export async function loadAssets() {
-  const j = (p) => fetch(base + p).then((r) => r.json());
+  const j = (p) => fetch(base + p + V).then((r) => r.json());
   [prompts, gallery, detail] = await Promise.all([j('model/prompts.json'), j('model/gallery.json'), j('model/detail_model.json')]);
-  const buf = new Int8Array(await (await fetch(base + 'model/gallery_emb.bin')).arrayBuffer());
+  const buf = new Int8Array(await (await fetch(base + 'model/gallery_emb.bin' + V)).arrayBuffer());
   const K = gallery.crops;
   galleryEmb = gallery.items.map((it, i) => it.scales.map((sc, k) => Float32Array.from(buf.subarray((i * K + k) * 512, (i * K + k + 1) * 512), (v) => v * sc)));
   return { gallery: gallery.items.length, detail };
@@ -58,7 +59,8 @@ function sub(c, x, y, w, h) {
 function trimmed(c) {
   const d = c.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, c.width, c.height).data;
   const b = trimBox(d, c.width, c.height);
-  return b.w < 16 || b.h < 16 ? c : sub(c, b.x, b.y, b.w, b.h);
+  if (b.w < 16 || b.h < 16 || (b.w === c.width && b.h === c.height)) return c;
+  return sub(c, b.x, b.y, b.w, b.h);
 }
 
 function gray(c, w, h) {
@@ -87,7 +89,7 @@ function zeroShot(emb, group) {
   return { top, p };
 }
 
-export const QUALITY = { minSide: 300, minSharp: 60, minMean: 35, maxMean: 235 };
+export const QUALITY = { minSide: 300, minSharp: 60, minMean: 35, maxMean: 247 };
 
 export async function analyse(img) {
   const t0 = performance.now();
@@ -106,7 +108,8 @@ export async function analyse(img) {
   const t1 = performance.now();
   const emb = await embedCanvas(big);
   const [fx, fy, fw, fh] = QUERY_CROPS[1];
-  const qembs = [emb, await embedCanvas(trim), await embedCanvas(sub(trim, fx * trim.width, fy * trim.height, fw * trim.width, fh * trim.height))];
+  // the trimmed view is only embedded when trimming changed the image (otherwise it equals the whole view)
+  const qembs = [emb, trim === big ? emb : await embedCanvas(trim), await embedCanvas(sub(trim, fx * trim.width, fy * trim.height, fw * trim.width, fh * trim.height))];
   const t2 = performance.now();
   const view = zeroShot(emb, prompts.groups.view);
   const scene = zeroShot(emb, prompts.groups.scene);

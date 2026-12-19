@@ -1,15 +1,15 @@
-import * as E from './engine.js';
-import { issue, verify, tamper, sha256hex } from './cert.js';
+import * as E from './engine.js?v=20261220b';
+import { issue, verify, tamper, sha256hex } from './cert.js?v=20261220b';
 
 const $ = (s, r = document) => r.querySelector(s);
 const app = $('#app');
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
-const VIEWS = { whole: '整体 Whole', logo: 'Logo', stitching: '走线 Stitching', hardware: '五金 Hardware', label: '标签/编码 Tag', sole: '鞋底 Sole', box: '包装 Box' };
+const VIEWS = { whole: '整体 Whole', logo: 'Logo', stitching: '走线 Stitching', hardware: '五金 Hardware', label: '标签/编码 Tag', box: '包装 Box' };
 const REQUIRED = ['whole', 'logo', 'stitching', 'hardware', 'label'];
 const ISSUES = { low_res: '分辨率太低', blurry: '照片模糊', dark: '太暗', overexposed: '过曝' };
 const SAMPLES = [
-  { f: 'samples/s1.jpg', t: '实拍 A' }, { f: 'samples/s4.jpg', t: '实拍 B' }, { f: 'samples/s2.jpg', t: '实拍 C' },
+  { f: 'samples/s1.jpg', t: '新照片 A' }, { f: 'samples/s4.jpg', t: '新照片 B' }, { f: 'samples/s2.jpg', t: '新照片 C' },
   { f: 'samples/stolen1.jpg', t: '盗用网图·截屏' }, { f: 'samples/stolen2.jpg', t: '盗用网图·加水印' }, { f: 'samples/blurry.jpg', t: '模糊照片' },
 ];
 
@@ -50,7 +50,7 @@ function paintStatus() {
 // ---------- scan view ----------
 function viewScan() {
   app.innerHTML = `
-  <h1>手机拍照，几秒完成初检</h1>
+  <h1>手机拍照，当场完成初检</h1>
   <p class="sub">盗图检测 → 细节初筛 → 鉴定师复核 → 签发可扫码验证的证书。不需要显微镜或任何专用硬件。</p>
   <div class="card"><div class="status" id="mstatus"></div></div>
   <div class="card">
@@ -66,7 +66,7 @@ function viewScan() {
     <p class="small">* 为必拍角度。AI 会自动识别每张照片拍的是哪个部位，并检查清晰度和曝光。</p>
     <label class="drop"><input id="file" type="file" accept="image/*" multiple capture="environment">
       <b>拍照或选择照片</b><br><span class="small">可多选；照片只在你的设备上处理，不会上传</span></label>
-    <div class="small" style="margin-top:12px">没有实物？试试示例照片（来自公开数据集，未参与训练）：</div>
+    <div class="small" style="margin-top:12px">没有实物？试试示例照片（来自公开数据集；「新照片」不在网图库里，也没参与训练）：</div>
     <div class="samples">${SAMPLES.map((s) => `<button data-s="${s.f}"><img src="${s.f}" alt=""><span>${s.t}</span></button>`).join('')}</div>
   </div>
   <div id="photos" class="photos"></div>
@@ -209,7 +209,7 @@ function verifyUrl(token) { return location.href.split('#')[0] + '#/verify/' + t
 function qrSvg(text) {
   if (!window.qrcode) return '<div class="small">二维码组件未加载</div>';
   const q = window.qrcode(0, 'L'); q.addData(text); q.make();
-  return q.createSvgTag({ cellSize: 3, margin: 2, scalable: true });
+  return q.createSvgTag({ cellSize: 4, margin: 2, scalable: true });
 }
 
 function paintCert(token, el, check) {
@@ -257,7 +257,7 @@ function bars(rows, max = 1, fmt = (v) => (v * 100).toFixed(0) + '%') {
 
 async function viewTech() {
   app.innerHTML = '<p class="sub">加载评测结果…</p>';
-  const j = (p) => fetch(p).then((r) => r.json());
+  const j = (p) => fetch(p + '?v=20261220b').then((r) => r.json());
   const [A, P, St] = await Promise.all([j('results/auth_results.json'), j('results/pairs_results.json'), j('results/stolen_results.json')]);
   const g = A.models.gucci.all_images, aud = A.audit.gucci;
   const TN = { crop80: '裁掉 20%', crop60: '只留 60%', jpeg20: '缩小+重压缩', mirror: '左右镜像', screenshot: '手机截屏', watermark: '加水印', color_rotate: '调色+旋转', combo: '裁剪+压缩+水印' };
@@ -287,7 +287,7 @@ async function viewTech() {
     ${bars([['直接训练的模型（看起来 ' + (g.acc * 100).toFixed(0) + '%）', P.naive_model.pairwise_acc, '#b4372f', `受控测试 ${P.naive_model.k}/${P.naive_model.n}，和抛硬币一样`],
       ['CLIP 零样本（"正品" vs "假货"提示词）', P.zero_shot.pairwise_acc, '#b7791f', `${P.zero_shot.k}/${P.zero_shot.n}`],
       ['用成对样本训练（留一法）', P.paired_model_loo.pairwise_acc, '#2f7d4f', `${P.paired_model_loo.k}/${P.paired_model_loo.n}，95% 区间 ${(P.paired_model_loo.ci95[0] * 100).toFixed(0)}–${(P.paired_model_loo.ci95[1] * 100).toFixed(0)}%，p=${P.paired_model_loo.p_vs_chance.toFixed(2)}`]])}
-    <h3>数据飞轮：成对样本越多，准确率越高</h3>
+    <h3>数据飞轮：成对样本越多，平均准确率越高（样本还少，区间很宽）</h3>
     ${bars(lc.map(([n, m, lo, hi]) => [`${n} 对训练样本`, m, '#b8913f', `10–90% 区间 ${(lo * 100).toFixed(0)}–${(hi * 100).toFixed(0)}%`]))}
     <p class="small">结论：公开数据不够做可靠的自动鉴定。产品因此这样设计：AI 先做它已经做得可靠的事（盗图、质检、角度），真假交给鉴定师；鉴定师每判一件，就多一对同条件的训练样本。自动放行的门槛是受控测试下限 ≥95%，现在没有达到，所以自动放行是关的。</p></div>
   <div class="card"><h2>局限</h2><ul class="small">
