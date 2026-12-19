@@ -1,0 +1,41 @@
+{
+ "note": "Demo hold-out images: excluded from training, CV and the gallery. Source: Kaggle prashanthgolla/fake-brand-data (CC BY-NC 4.0).",
+ "holdout": [
+  {
+   "file": "s1.jpg",
+   "path": "gucci_genuine/000018.jpg",
+   "brand": "gucci",
+   "truth": "genuine"
+  },
+  {
+   "file": "s2.jpg",
+   "path": "gucci_genuine/000038.jpg",
+   "brand": "gucci",
+   "truth": "genuine"
+  },
+  {
+   "file": "s3.jpg",
+   "path": "gucci_genuine/Screenshot 2026-03-13 222159.png",
+   "brand": "gucci",
+   "truth": "genuine"
+  },
+  {
+   "file": "s4.jpg",
+   "path": "gucci_fake/Screenshot 2026-03-13 212554.png",
+   "brand": "gucci",
+   "truth": "fake"
+  },
+  {
+   "file": "s5.jpg",
+   "path": "gucci_fake/Screenshot 2026-03-13 211537.png",
+   "brand": "gucci",
+   "truth": "fake"
+  },
+  {
+   "file": "s6.jpg",
+   "path": "gucci_fake/Screenshot 2026-03-13 212220.png",
+   "brand": "gucci",
+   "truth": "fake"
+  }
+ ]
+}

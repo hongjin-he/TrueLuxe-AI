@@ -8,9 +8,10 @@
 // Usage: node ml/stolen_eval.mjs <dataset_root> <feats.jsonl> <samples.json> <docs_dir>
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 import { loadClip, gray32 } from './embed.mjs';
-import { phashFromGray32, hamming, cosine } from '../docs/js/phash.js';
+import { phashFromGray32, hamming, cosine, trimBox, GALLERY_CROPS, QUERY_CROPS } from '../docs/js/phash.js';
 
 let seed = 42;
 const rand = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 2 ** 32);
@@ -37,13 +38,38 @@ export const TRANSFORMS = {
 };
 const NEG_TRANSFORMS = ['crop80', 'jpeg20'];
 
+async function cropFrac(buf, [fx, fy, fw, fh]) {
+  const m = await sharp(buf).metadata();
+  const box = { left: Math.round(fx * m.width), top: Math.round(fy * m.height), width: Math.max(8, Math.round(fw * m.width)), height: Math.max(8, Math.round(fh * m.height)) };
+  box.width = Math.min(box.width, m.width - box.left); box.height = Math.min(box.height, m.height - box.top);
+  return sharp(buf).extract(box).png().toBuffer();
+}
+// same as the browser: at most 1024 px on the long side before anything else
+async function norm(buf) { return sharp(buf).rotate().removeAlpha().resize(1024, 1024, { fit: 'inside', withoutEnlargement: true }).png({ compressionLevel: 1 }).toBuffer(); }
+async function trimmed(buf) {
+  const { data, info } = await sharp(buf).raw().ensureAlpha().toBuffer({ resolveWithObject: true });
+  const b = trimBox(data, info.width, info.height);
+  if (b.w < 16 || b.h < 16) return buf;
+  return sharp(buf).extract({ left: b.x, top: b.y, width: b.w, height: b.h }).png().toBuffer();
+}
+// query: whole image, content inside uniform borders, centre 70% (all embedded; best match wins)
+async function queryFeatures(buf, embed) {
+  const n = await norm(buf); const t = await trimmed(n);
+  const embs = [await embed(n), await embed(t), await embed(await cropFrac(t, QUERY_CROPS[1]))];
+  return { phash: phashFromGray32(await gray32(t)), phash2: phashFromGray32(await gray32(n)), embs };
+}
+
 function search(q, gallery) {
-  let bestH = 99, bestHi = -1, bestC = -2, bestCi = -1;
+  let bestH = 99, bestHi = -1;
+  const per = new Float32Array(gallery.length).fill(-2);
   for (let i = 0; i < gallery.length; i++) {
-    const h = hamming(q.phash, gallery[i].phash); if (h < bestH) { bestH = h; bestHi = i; }
-    const c = cosine(q.emb, gallery[i].emb); if (c > bestC) { bestC = c; bestCi = i; }
+    for (const gh of [gallery[i].phash, gallery[i].phashFlip]) for (const qh of [q.phash, q.phash2]) {
+      const h = hamming(qh, gh); if (h < bestH) { bestH = h; bestHi = i; } }
+    for (const ge of gallery[i].embs) for (const qe of q.embs) { const c = cosine(qe, ge); if (c > per[i]) per[i] = c; }
   }
-  return { bestH, bestHi, bestC, bestCi };
+  let bestCi = 0; for (let i = 1; i < per.length; i++) if (per[i] > per[bestCi]) bestCi = i;
+  let second = -2; for (let i = 0; i < per.length; i++) if (i !== bestCi && per[i] > second) second = per[i];
+  return { bestH, bestHi, bestC: per[bestCi], bestCi, margin: per[bestCi] - second };
 }
 
 async function main() {
@@ -60,7 +86,15 @@ async function main() {
   console.log('records', recs.length, 'unique', reps.length, 'gallery', gallery.length, 'unseen', unseen.length);
 
   const embed = await loadClip();
-  const featOf = async (buf) => ({ phash: phashFromGray32(await gray32(buf)), emb: await embed(buf) });
+  const featOf = (buf) => queryFeatures(buf, embed);
+  let gi = 0;
+  for (const g of gallery) {
+    const buf = await norm(fs.readFileSync(path.join(root, g.path)));
+    g.phashFlip = phashFromGray32(await gray32(await sharp(buf).flop().toBuffer()));
+    g.embs = [];
+    for (const c of GALLERY_CROPS) g.embs.push(await embed(await cropFrac(buf, c)));
+    if (++gi % 100 === 0) console.log('gallery', gi);
+  }
   const pos = [], neg = [];
   const qPos = shuffle(gallery.slice()).slice(0, 160), qNeg = shuffle(unseen.slice()).slice(0, 200);
   let k = 0;
@@ -84,10 +118,21 @@ async function main() {
   const q = (arr, p) => { const s = arr.slice().sort((a, b) => a - b); return s[Math.min(s.length - 1, Math.floor(p * s.length))]; };
   const cal = neg.filter((n) => n.split === 0), test = neg.filter((n) => n.split === 1);
   const T = { clip: q(cal.map((n) => n.bestC), 0.99) + 1e-6, phash: Math.max(0, q(cal.map((n) => n.bestH), 0.01) - 1) };
+  // second CLIP rule: a lower similarity is enough when the best match clearly beats the runner-up
+  const calPos = pos.filter((p) => p.split === 0);
+  let best = { tpr: -1 };
+  for (let c2 = 0.80; c2 < T.clip; c2 += 0.005) for (let m = 0.0; m <= 0.10; m += 0.005) {
+    const fa = cal.filter((n) => n.bestH > T.phash && n.bestC < T.clip && n.bestC >= c2 && n.margin >= m).length / cal.length;
+    if (fa > 0.01) continue;
+    const tpr = calPos.filter((p) => p.bestH <= T.phash || p.bestC >= T.clip || (p.bestC >= c2 && p.margin >= m)).length / calPos.length;
+    if (tpr > best.tpr) best = { tpr, c2: +c2.toFixed(3), m: +m.toFixed(3) };
+  }
+  T.clip2 = best.c2; T.margin = best.m;
+  const clipHit = (r) => r.bestC >= T.clip || (r.bestC >= T.clip2 && r.margin >= T.margin);
   const decide = {
     phash: (r) => r.bestH <= T.phash && r.bestHi,
-    clip: (r) => r.bestC >= T.clip && r.bestCi,
-    fused: (r) => (r.bestH <= T.phash ? r.bestHi : r.bestC >= T.clip ? r.bestCi : false),
+    clip: (r) => clipHit(r) && r.bestCi,
+    fused: (r) => (r.bestH <= T.phash ? r.bestHi : clipHit(r) ? r.bestCi : false),
   };
   const out = { thresholds: T, gallery_size: gallery.length, n_pos_queries: pos.filter((p) => p.split === 1).length,
     n_neg_queries: test.length, per_transform: {}, overall: {}, false_alarm_rate: {} };
@@ -111,13 +156,14 @@ async function main() {
     const r = gallery[i];
     const thumb = `g${String(i).padStart(4, '0')}.webp`;
     await sharp(fs.readFileSync(path.join(root, r.path))).rotate().resize(128, 128, { fit: 'inside' }).webp({ quality: 60 }).toFile(path.join(docs, 'gallery', thumb));
-    items.push({ id: i, src: `kaggle:prashanthgolla/fake-brand-data/${r.path}`, brand: r.brand, phash: r.phash, thumb });
+    items.push({ id: i, src: `kaggle:prashanthgolla/fake-brand-data/${r.path}`, brand: r.brand, phash: r.phash, phashFlip: r.phashFlip, thumb });
   }
-  const q8 = new Int8Array(gallery.length * 512);
-  gallery.forEach((r, i) => { const mx = Math.max(...r.emb.map(Math.abs)); items[i].scale = +(mx / 127).toPrecision(6);
-    r.emb.forEach((v, j) => { q8[i * 512 + j] = Math.round(v / items[i].scale); }); });
+  const K = GALLERY_CROPS.length;
+  const q8 = new Int8Array(gallery.length * K * 512);
+  gallery.forEach((r, i) => { items[i].scales = r.embs.map((e, k) => { const sc = Math.max(...e.map(Math.abs)) / 127;
+    e.forEach((v, j) => { q8[(i * K + k) * 512 + j] = Math.round(v / sc); }); return +sc.toPrecision(6); }); });
   fs.writeFileSync(path.join(docs, 'model', 'gallery_emb.bin'), Buffer.from(q8.buffer));
-  fs.writeFileSync(path.join(docs, 'model', 'gallery.json'), JSON.stringify({ dim: 512, thresholds: T, items }));
+  fs.writeFileSync(path.join(docs, 'model', 'gallery.json'), JSON.stringify({ dim: 512, crops: K, thresholds: T, items }));
   console.log('gallery exported', items.length);
 }
-main();
+if (fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) main();

@@ -49,3 +49,25 @@ export function laplacianVar(g, w, h) {
 }
 
 export function cosine(a, b) { let s = 0; for (let i = 0; i < a.length; i++) s += a[i] * b[i]; return s; }
+
+// Bounding box of the content inside a uniform border (screenshots, letterboxing).
+// rgba: Uint8(Clamped)Array of w*h*4. Returns {x, y, w, h}.
+export function trimBox(rgba, w, h, tol = 14) {
+  const px = (x, y) => { const i = 4 * (y * w + x); return [rgba[i], rgba[i + 1], rgba[i + 2]]; };
+  const bg = px(0, 0);
+  const diff = (x, y) => { const p = px(x, y); return Math.abs(p[0] - bg[0]) + Math.abs(p[1] - bg[1]) + Math.abs(p[2] - bg[2]) > tol * 3; };
+  const rowHas = (y) => { let n = 0; for (let x = 0; x < w; x++) if (diff(x, y)) n++; return n > w * 0.02; };
+  const colHas = (x, y0, y1) => { let n = 0; for (let y = y0; y <= y1; y++) if (diff(x, y)) n++; return n > (y1 - y0 + 1) * 0.02; };
+  let y0 = 0, y1 = h - 1, x0 = 0, x1 = w - 1;
+  while (y0 < y1 && !rowHas(y0)) y0++;
+  while (y1 > y0 && !rowHas(y1)) y1--;
+  while (x0 < x1 && !colHas(x0, y0, y1)) x0++;
+  while (x1 > x0 && !colHas(x1, y0, y1)) x1--;
+  return { x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1 };
+}
+
+// Crop boxes (fractions) used for the gallery index and for queries. Shared so that the browser
+// and the evaluation build exactly the same variants.
+export const GALLERY_CROPS = [[0, 0, 1, 1], [0.1, 0.1, 0.8, 0.8],
+  ...[0, 0.2, 0.4].flatMap((y) => [0, 0.2, 0.4].map((x) => [x, y, 0.6, 0.6]))];
+export const QUERY_CROPS = [[0, 0, 1, 1], [0.15, 0.15, 0.7, 0.7]];
