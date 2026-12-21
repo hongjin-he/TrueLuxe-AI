@@ -20,3 +20,23 @@ p052,label text still visible after crop
 p053,label text still visible after crop
 p061,the two panels show different products (a Nike Air Force 1 in the fake panel)
 p054,tesseract still finds a label word
+p063,label letters still visible after crop (FAKE on the fake crop)
+p064,label text still visible after crop
+p068,annotation marks differ by side (yellow line on genuine, red on fake)
+p071,annotation marks differ by side (green line on genuine, red on fake)
+p072,label text still visible after crop
+p074,annotation marks differ by side (green circle on genuine, red on fake)
+p076,label text still visible after crop
+p078,label text still visible after crop
+p079,annotation marks differ by side (green circle on genuine, red on fake)
+p082,the two panels show different shoes (white upper vs blue knit behind the tag)
+p089,label text still visible after crop; the two shirts have different logo prints
+p090,annotation marks differ by side (green ellipse on genuine, red on fake)
+p091,label sticker (RE) still visible on the genuine crop
+p092,label sticker (RE) still visible on the genuine crop
+p093,label text still visible after crop
+p094,label text still visible after crop
+p095,label text still visible after crop
+p096,label text still visible after crop
+p097,label letters still visible after crop
+p098,label text still visible after crop

@@ -7,6 +7,8 @@ Methods compared:
                      trust the dataset labels as they are.
   B. zero-shot     – CLIP text prompts "authentic ... high quality" vs "counterfeit ... poor quality".
   C. paired model  – logistic regression on embedding differences, leave-one-pair-out.
+     Also reported per brand, and trained on Gucci/LV pairs only then tested on the sneaker pairs
+     (does what is learned on one category transfer to another?).
 Usage: python3 ml/pairs_eval.py data/feats/fakebrand.jsonl data/feats/pairs.jsonl ml/pairs_annotation.csv \
        ml/pairs_excluded.csv docs/model/prompts.json docs/results/pairs_results.json
 """
@@ -79,6 +81,14 @@ for i in range(len(D)):
     clf = LogisticRegression(C=1.0, fit_intercept=False, max_iter=5000).fit(Xt, yt)
     wins.append(float(D[i] @ clf.coef_[0]) > 0)
 res["paired_model_loo"] = summary(np.array(wins), "paired LOO")
+brand = np.array([src[int(i[1:])].split("_")[0] for i in keep])
+res["paired_model_loo"]["by_brand"] = {b: [int(np.sum(np.array(wins)[brand == b])), int(np.sum(brand == b))] for b in sorted(set(brand))}
+print("paired LOO by brand (wins, n):", res["paired_model_loo"]["by_brand"])
+# cross-category: train on the luxury pairs only, test on the sneaker pairs
+lux = np.isin(brand, ["gucci", "lv"])
+if lux.any() and (~lux).any():
+    clf = LogisticRegression(C=1.0, fit_intercept=False, max_iter=5000).fit(np.r_[D[lux], -D[lux]], np.r_[np.ones(lux.sum()), np.zeros(lux.sum())])
+    res["paired_luxury_to_sneaker"] = summary(D[~lux] @ clf.coef_[0] > 0, "lux -> sneaker")
 
 # learning curve: train the paired model on n pairs, test on the rest (random splits)
 rng = np.random.default_rng(0)
