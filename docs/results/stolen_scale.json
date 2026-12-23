@@ -1,0 +1,247 @@
+{
+ "thresholds": "fixed, from stolen_results.json",
+ "n_neg_photos": 333,
+ "n_neg_queries": 999,
+ "n_pos_queries": 640,
+ "subsets_per_size": 40,
+ "sizes": [
+  {
+   "index_size": 253,
+   "detection": 0.80819774718398,
+   "false_alarm": 0.01719219219219219,
+   "false_alarms_per_run": 17.175,
+   "false_alarm_by_edit": {
+    "original": 0.022822822822822823,
+    "crop80": 0.02057057057057057,
+    "jpeg20": 0.008183183183183184
+   }
+  },
+  {
+   "index_size": 505,
+   "detection": 0.7762307692307693,
+   "false_alarm": 0.019394394394394394,
+   "false_alarms_per_run": 19.375,
+   "false_alarm_by_edit": {
+    "original": 0.0271021021021021,
+    "crop80": 0.022672672672672672,
+    "jpeg20": 0.008408408408408409
+   }
+  },
+  {
+   "index_size": 758,
+   "detection": 0.749064449064449,
+   "false_alarm": 0.02032032032032032,
+   "false_alarms_per_run": 20.3,
+   "false_alarm_by_edit": {
+    "original": 0.030555555555555555,
+    "crop80": 0.022597597597597597,
+    "jpeg20": 0.007807807807807808
+   }
+  },
+  {
+   "index_size": 1010,
+   "detection": 0.7359375,
+   "false_alarm": 0.023023023023023025,
+   "false_alarms_per_run": 23,
+   "false_alarm_by_edit": {
+    "original": 0.036036036036036036,
+    "crop80": 0.024024024024024024,
+    "jpeg20": 0.009009009009009009
+   }
+  }
+ ],
+ "false_alarm_examples": [
+  {
+   "photo": "nike_fake/Screenshot 2026-03-11 222759.png",
+   "edit": "original",
+   "matched": "nike_fake/000009.jpg",
+   "clip": 0.937,
+   "phash": 12,
+   "verdict": "same_photo"
+  },
+  {
+   "photo": "nike_fake/Screenshot 2026-03-11 222759.png",
+   "edit": "crop80",
+   "matched": "nike_fake/000009.jpg",
+   "clip": 0.931,
+   "phash": 26,
+   "verdict": "same_photo"
+  },
+  {
+   "photo": "nike_fake/Screenshot 2026-03-11 225240.png",
+   "edit": "original",
+   "matched": "nike_fake/Screenshot 2026-03-11 225747.png",
+   "clip": 0.967,
+   "phash": 22,
+   "verdict": "same_photo"
+  },
+  {
+   "photo": "gucci_fake/Screenshot 2026-03-13 211635.png",
+   "edit": "original",
+   "matched": "gucci_fake/Screenshot 2026-03-13 213744.png",
+   "clip": 0.907,
+   "phash": 36,
+   "verdict": "different_photo"
+  },
+  {
+   "photo": "gucci_fake/Screenshot 2026-03-13 211635.png",
+   "edit": "crop80",
+   "matched": "gucci_fake/Screenshot 2026-03-13 213744.png",
+   "clip": 0.912,
+   "phash": 38,
+   "verdict": "different_photo"
+  },
+  {
+   "photo": "nike_genuine/Screenshot 2026-03-12 214635.png",
+   "edit": "original",
+   "matched": "nike_genuine/Screenshot 2026-03-12 214620.png",
+   "clip": 0.986,
+   "phash": 8,
+   "verdict": "same_photo"
+  },
+  {
+   "photo": "puma_fake/000001.jpg",
+   "edit": "crop80",
+   "matched": "puma_fake/000041.jpg",
+   "clip": 0.906,
+   "phash": 18,
+   "verdict": "same_photo"
+  },
+  {
+   "photo": "puma_fake/000001.jpg",
+   "edit": "jpeg20",
+   "matched": "puma_fake/000041.jpg",
+   "clip": 0.915,
+   "phash": 12,
+   "verdict": "same_photo"
+  },
+  {
+   "photo": "nike_fake/Screenshot 2026-03-11 222502.png",
+   "edit": "original",
+   "matched": "nike_fake/000010.jpg",
+   "clip": 0.931,
+   "phash": 28,
+   "verdict": "same_photo"
+  },
+  {
+   "photo": "lv_fake/000064.jpg",
+   "edit": "original",
+   "matched": "lv_fake/000026.jpg",
+   "clip": 0.904,
+   "phash": 24,
+   "verdict": "different_photo"
+  },
+  {
+   "photo": "gucci_genuine/000005.jpg",
+   "edit": "crop80",
+   "matched": "gucci_genuine/Screenshot 2026-03-13 222908.png",
+   "clip": 0.919,
+   "phash": 28,
+   "verdict": "different_photo"
+  },
+  {
+   "photo": "gucci_fake/000008.jpg",
+   "edit": "original",
+   "matched": "gucci_fake/000009.jpg",
+   "clip": 0.902,
+   "phash": 28,
+   "verdict": "different_photo"
+  },
+  {
+   "photo": "gucci_fake/000008.jpg",
+   "edit": "jpeg20",
+   "matched": "gucci_fake/000009.jpg",
+   "clip": 0.911,
+   "phash": 28,
+   "verdict": "different_photo"
+  },
+  {
+   "photo": "puma_genuine/Screenshot 2026-03-13 233544.png",
+   "edit": "original",
+   "matched": "puma_genuine/Screenshot 2026-03-13 232922.png",
+   "clip": 0.932,
+   "phash": 22,
+   "verdict": "same_photo"
+  },
+  {
+   "photo": "puma_genuine/Screenshot 2026-03-13 233544.png",
+   "edit": "crop80",
+   "matched": "puma_genuine/Screenshot 2026-03-13 232922.png",
+   "clip": 0.938,
+   "phash": 20,
+   "verdict": "same_photo"
+  },
+  {
+   "photo": "nike_genuine/Screenshot 2026-03-12 212718.png",
+   "edit": "original",
+   "matched": "nike_genuine/Screenshot 2026-03-12 214047.png",
+   "clip": 0.93,
+   "phash": 26,
+   "verdict": "different_photo"
+  },
+  {
+   "photo": "nike_genuine/Screenshot 2026-03-12 212718.png",
+   "edit": "crop80",
+   "matched": "nike_genuine/Screenshot 2026-03-12 214047.png",
+   "clip": 0.938,
+   "phash": 30,
+   "verdict": "different_photo"
+  },
+  {
+   "photo": "nike_genuine/Screenshot 2026-03-12 215049.png",
+   "edit": "original",
+   "matched": "nike_genuine/Screenshot 2026-03-12 214849.png",
+   "clip": 0.963,
+   "phash": 8,
+   "verdict": "same_photo"
+  },
+  {
+   "photo": "nike_fake/Screenshot 2026-03-11 232200.png",
+   "edit": "original",
+   "matched": "nike_genuine/Screenshot 2026-03-12 214211.png",
+   "clip": 0.948,
+   "phash": 20,
+   "verdict": "same_photo"
+  },
+  {
+   "photo": "nike_fake/Screenshot 2026-03-11 232200.png",
+   "edit": "crop80",
+   "matched": "nike_genuine/Screenshot 2026-03-12 214211.png",
+   "clip": 0.946,
+   "phash": 22,
+   "verdict": "same_photo"
+  },
+  {
+   "photo": "nike_fake/Screenshot 2026-03-11 232200.png",
+   "edit": "jpeg20",
+   "matched": "nike_genuine/Screenshot 2026-03-12 214211.png",
+   "clip": 0.928,
+   "phash": 20,
+   "verdict": "same_photo"
+  },
+  {
+   "photo": "nike_fake/Screenshot 2026-03-11 231345.png",
+   "edit": "original",
+   "matched": "nike_fake/Screenshot 2026-03-11 232240.png",
+   "clip": 0.968,
+   "phash": 18,
+   "verdict": "same_photo"
+  },
+  {
+   "photo": "nike_fake/Screenshot 2026-03-11 231345.png",
+   "edit": "crop80",
+   "matched": "nike_fake/Screenshot 2026-03-11 232240.png",
+   "clip": 0.955,
+   "phash": 18,
+   "verdict": "same_photo"
+  }
+ ],
+ "after_review": {
+  "index_size": 1010,
+  "flagged_photos": 14,
+  "same_photo": 9,
+  "really_different": 5,
+  "n_neg_queries": 972,
+  "false_alarm": 0.00823045267489712
+ }
+}

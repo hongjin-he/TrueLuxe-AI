@@ -1,7 +1,7 @@
 // Signed, offline-verifiable certificates (ECDSA P-256 over the canonical JSON payload).
 // The QR code carries the whole certificate, so verification needs no server and no blockchain:
 // anyone can check the signature against the issuer's public key.
-import { ISSUER, PUBLIC_JWK, DEMO_PRIVATE_JWK } from './keys.js?v=20261220b';
+import { ISSUER, PUBLIC_JWK, DEMO_PRIVATE_JWK } from './keys.js?v=20261224a';
 
 const ALG = { name: 'ECDSA', namedCurve: 'P-256' };
 const SIG = { name: 'ECDSA', hash: 'SHA-256' };

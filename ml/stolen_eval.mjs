@@ -15,7 +15,7 @@ import { phashFromGray32, hamming, cosine, trimBox, GALLERY_CROPS, QUERY_CROPS }
 
 let seed = 42;
 const rand = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 2 ** 32);
-const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+export const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
 const svgText = (w, h, text) => Buffer.from(
   `<svg width="${w}" height="${h}"><text x="${w * 0.08}" y="${h * 0.9}" font-size="${Math.round(h / 12)}" font-family="Arial" fill="white" fill-opacity="0.75" stroke="black" stroke-opacity="0.4">${text}</text></svg>`);
@@ -45,7 +45,7 @@ async function cropFrac(buf, [fx, fy, fw, fh]) {
   return sharp(buf).extract(box).png().toBuffer();
 }
 // same as the browser: at most 1024 px on the long side before anything else
-async function norm(buf) { return sharp(buf).rotate().removeAlpha().resize(1024, 1024, { fit: 'inside', withoutEnlargement: true }).png({ compressionLevel: 1 }).toBuffer(); }
+export async function norm(buf) { return sharp(buf).rotate().removeAlpha().resize(1024, 1024, { fit: 'inside', withoutEnlargement: true }).png({ compressionLevel: 1 }).toBuffer(); }
 async function trimmed(buf) {
   const { data, info } = await sharp(buf).raw().ensureAlpha().toBuffer({ resolveWithObject: true });
   const b = trimBox(data, info.width, info.height);
@@ -53,7 +53,7 @@ async function trimmed(buf) {
   return sharp(buf).extract({ left: b.x, top: b.y, width: b.w, height: b.h }).png().toBuffer();
 }
 // query: whole image, content inside uniform borders, centre 70% (all embedded; best match wins)
-async function queryFeatures(buf, embed) {
+export async function queryFeatures(buf, embed) {
   const n = await norm(buf); const t = await trimmed(n);
   const e0 = await embed(n);
   const embs = [e0, t === n ? e0 : await embed(t), await embed(await cropFrac(t, QUERY_CROPS[1]))];

@@ -1,0 +1,15 @@
+photo,matched,verdict,note
+nike_fake/Screenshot 2026-03-11 222759.png,nike_fake/000009.jpg,same_photo,different crop
+nike_fake/Screenshot 2026-03-11 225240.png,nike_fake/Screenshot 2026-03-11 225747.png,same_photo,different crop
+gucci_fake/Screenshot 2026-03-13 211635.png,gucci_fake/Screenshot 2026-03-13 213744.png,different_photo,black vs white shoe on the same background
+nike_genuine/Screenshot 2026-03-12 214635.png,nike_genuine/Screenshot 2026-03-12 214620.png,same_photo,different padding
+puma_fake/000001.jpg,puma_fake/000041.jpg,same_photo,small shift
+nike_fake/Screenshot 2026-03-11 222502.png,nike_fake/000010.jpg,same_photo,different crop
+lv_fake/000064.jpg,lv_fake/000026.jpg,different_photo,two different shoes in similar boxes
+gucci_genuine/000005.jpg,gucci_genuine/Screenshot 2026-03-13 222908.png,different_photo,different model and angle
+gucci_fake/000008.jpg,gucci_fake/000009.jpg,different_photo,same boots and shop but another angle
+puma_genuine/Screenshot 2026-03-13 233544.png,puma_genuine/Screenshot 2026-03-13 232922.png,same_photo,different crop
+nike_genuine/Screenshot 2026-03-12 212718.png,nike_genuine/Screenshot 2026-03-12 214047.png,different_photo,same shoe and floor but one shows a second shoe
+nike_genuine/Screenshot 2026-03-12 215049.png,nike_genuine/Screenshot 2026-03-12 214849.png,same_photo,different padding
+nike_fake/Screenshot 2026-03-11 232200.png,nike_genuine/Screenshot 2026-03-12 214211.png,same_photo,different crop
+nike_fake/Screenshot 2026-03-11 231345.png,nike_fake/Screenshot 2026-03-11 232240.png,same_photo,small shift

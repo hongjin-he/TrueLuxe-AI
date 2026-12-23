@@ -1,11 +1,11 @@
 // In-browser inference: CLIP image embeddings, pHash, photo-quality gate, view coverage,
 // stolen-photo search and the experimental detail score. Nothing leaves the device.
-import { phashFromGray32, hamming, laplacianVar, cosine, trimBox, QUERY_CROPS } from './phash.js?v=20261220b';
+import { phashFromGray32, hamming, laplacianVar, cosine, trimBox, QUERY_CROPS } from './phash.js?v=20261224a';
 
 const TF_URL = 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1';
 const MODEL = 'Xenova/clip-vit-base-patch32';
 const base = new URL('..', import.meta.url).href;
-const V = '?v=20261220b';
+const V = '?v=20261224a';
 
 let T, processor, vision, prompts, gallery, galleryEmb, detail;
 

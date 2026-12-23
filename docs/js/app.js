@@ -1,5 +1,5 @@
-import * as E from './engine.js?v=20261220b';
-import { issue, verify, tamper, sha256hex } from './cert.js?v=20261220b';
+import * as E from './engine.js?v=20261224a';
+import { issue, verify, tamper, sha256hex } from './cert.js?v=20261224a';
 
 const $ = (s, r = document) => r.querySelector(s);
 const app = $('#app');
@@ -257,8 +257,9 @@ function bars(rows, max = 1, fmt = (v) => (v * 100).toFixed(0) + '%') {
 
 async function viewTech() {
   app.innerHTML = '<p class="sub">加载评测结果…</p>';
-  const j = (p) => fetch(p + '?v=20261220b').then((r) => r.json());
-  const [A, P, St] = await Promise.all([j('results/auth_results.json'), j('results/pairs_results.json'), j('results/stolen_results.json')]);
+  const j = (p) => fetch(p + '?v=20261224a').then((r) => r.json());
+  const [A, P, St, Sc] = await Promise.all(['auth_results', 'pairs_results', 'stolen_results', 'stolen_scale'].map((n) => j(`results/${n}.json`)));
+  const R = Sc.after_review;
   const g = A.models.gucci.all_images, aud = A.audit.gucci;
   const TN = { crop80: '裁掉 20%', crop60: '只留 60%', jpeg20: '缩小+重压缩', mirror: '左右镜像', screenshot: '手机截屏', watermark: '加水印', color_rotate: '调色+旋转', combo: '裁剪+压缩+水印' };
   const lc = P.learning_curve;
@@ -277,7 +278,10 @@ async function viewTech() {
     <div class="stat"><div class="big">${St.gallery_size}</div><div class="small">已收录网图（去重后）</div></div></div>
     <h3>按改图方式（召回率）</h3>
     ${bars(Object.entries(St.per_transform).map(([t, v]) => [TN[t] || t, v.fused, '#2f7d4f', `仅 pHash ${(v.phash * 100).toFixed(0)}% · 仅 CLIP ${(v.clip * 100).toFixed(0)}%`]))}
-    <p class="small">阈值在一半原创照片上选定（误报 ≤1%），在另一半上测试。网图库来自公开数据集，代表「已经被我们爬过的网图」；真实部署时库要更大，误报率需要在大库上重测。</p></div>
+    <p class="small">阈值在一半原创照片上选定（误报 ≤1%），在另一半上测试。网图库来自公开数据集，代表「已经被我们爬过的网图」；真实部署时库要更大。</p>
+    <h3>网图库变大以后（阈值不变）</h3>
+    ${bars(Sc.sizes.map((s) => [`${s.index_size} 张网图`, s.detection, '#2f7d4f', `找回率；原创照片被报警 ${(s.false_alarm * 100).toFixed(1)}%（n=${Sc.n_neg_queries}）`]))}
+    <p class="small">库越大，找回率越低，报警越多，所以真实规模的库要重新选阈值。最大一档标出的 ${R.flagged_photos} 张照片逐张对过图：${R.same_photo} 张其实和库里是同一张图，${R.really_different} 张是真的误判；去掉前者后误报 ${(R.false_alarm * 100).toFixed(1)}%。</p></div>
   <div class="card"><h2>细节鉴定：我们为什么不相信自己的 ${(g.acc * 100).toFixed(0)}%</h2>
     <p>在公开数据集（Gucci，n=${g.n}）上直接训练，交叉验证准确率 ${(g.acc * 100).toFixed(1)}%，AUC ${g.auc.toFixed(2)}。看起来很好，但我们做了审计：</p>
     <div class="stats"><div class="stat"><div class="big">${(aud.label_word_rate_fake * 100).toFixed(0)}%</div><div class="small">「假货」图片上直接印着 FAKE/REAL 等字样（正品图 ${(aud.label_word_rate_genuine * 100).toFixed(0)}%）</div></div>
@@ -292,7 +296,7 @@ async function viewTech() {
     <p class="small">结论：公开数据不够做可靠的自动鉴定。产品因此这样设计：AI 先做它已经做得可靠的事（盗图、质检、角度），真假交给鉴定师；鉴定师每判一件，就多一对同条件的训练样本。自动放行的门槛是受控测试下限 ≥95%，现在没有达到，所以自动放行是关的。</p></div>
   <div class="card"><h2>局限</h2><ul class="small">
     <li>受控测试只有 ${P.paired_model_loo.n} 对（Gucci、LV、Nike、Adidas），区间很宽；跨品类不迁移（只用 Gucci/LV 训练测球鞋：6/14 = 43%）；同品类内不同款式、不同角度的泛化没测。</li>
-    <li>盗图库只有 ${St.gallery_size} 张；大库下最近邻更多，误报率会上升，需要重新标定阈值。</li>
+    <li>盗图库只有 ${St.gallery_size} 张；库从 ${Sc.sizes[0].index_size} 张加到 ${St.gallery_size} 张时找回率已经在下降，更大的库需要重新标定阈值。</li>
     <li>证书在演示里用公开的 demo 私钥在浏览器签名；正式版私钥放在服务器 HSM，二维码验证方式不变。</li>
     <li>数据集许可 CC BY-NC 4.0，只用于非商业演示。商业化需要自建数据（鉴定师复核产生的成对样本）。</li></ul></div>`;
 }
