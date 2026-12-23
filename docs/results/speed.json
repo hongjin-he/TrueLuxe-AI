@@ -1,0 +1,39 @@
+{
+ "note": "headless Chrome, 390x844 viewport, simulated CPU slowdown, not a real phone; threads=1",
+ "runs": [
+  {
+   "cpu_slowdown": 1,
+   "photos": 5,
+   "median_ms": {
+    "hash": 4,
+    "embed": 277,
+    "search": 24,
+    "total": 306
+   },
+   "total_ms": [
+    442,
+    306,
+    435,
+    296,
+    297
+   ]
+  },
+  {
+   "cpu_slowdown": 4,
+   "photos": 5,
+   "median_ms": {
+    "hash": 10,
+    "embed": 1082,
+    "search": 94,
+    "total": 1188
+   },
+   "total_ms": [
+    1683,
+    1188,
+    1651,
+    1149,
+    1169
+   ]
+  }
+ ]
+}

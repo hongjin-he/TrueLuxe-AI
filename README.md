@@ -53,6 +53,19 @@ Every accuracy number in this repository is measured by us on public data, with 
 | **全部（n=640）** | 38.0% | 61.4% | **73.6%** |
 | 原创照片误报（n=300） | 0.0% | 1.0% | **1.0%** |
 
+**网图库变大以后会怎样（2026-12-24）。** 阈值不变，把网图库分别缩到 25% / 50% / 75% / 100%（每档随机抽 40 次取平均）；原创照片从测试用的 100 张加到 333 张，每张 3 种版本，选阈值用过的 100 张不算在内。
+
+| 网图库大小 | 改过的网图找回 | 原创照片被报警（n=999） |
+|---|---|---|
+| 253 | 80.8% | 1.7% |
+| 505 | 77.6% | 1.9% |
+| 758 | 74.9% | 2.0% |
+| 1,010 | 73.6% | 2.3% |
+
+库大到 4 倍，找回率掉约 7 个百分点，报警也在变多。真实网图库会比 1,010 张大得多，**这组数字不能直接搬到真实场景**，要在大库上重新选阈值。
+
+1,010 张那一档一共标出 14 张照片，我们逐张对过图（[`ml/scale_review.csv`](ml/scale_review.csv)）：9 张其实和库里是同一张图的不同裁剪，是去重时漏掉的，报警是对的；5 张确实是不同的照片，被误判了。去掉那 9 张后，误报是 8/972 = 0.8%。只复查了被标出来的照片，没标出来的没有逐张看。
+
 ### 2. 细节鉴定：我们为什么不相信自己的 89%
 
 数据：Kaggle 公开数据集 *Fake Brand Dataset*（prashanthgolla/fake-brand-data，CC BY-NC 4.0），1,559 张图，含 Gucci、LV、Nike、Adidas、Puma 的「真 / 假」两类。
@@ -76,7 +89,7 @@ Every accuracy number in this repository is measured by us on public data, with 
 
 ### 3. 速度
 
-单张照片在浏览器里完成质检、pHash、2–3 次 CLIP 推理和 1,010 × 11 个向量的检索。实测（2026-12-20，M 系列 MacBook，系统负载较高时的 Chrome）：每张 2.4–3.6 秒，页面会显示每张的实际耗时。手机会更慢，还没有实测。模型首次加载约 88 MB，之后走浏览器缓存。
+单张照片在浏览器里完成质检、pHash、2–3 次 CLIP 推理和 1,010 × 11 个向量的检索。实测（2026-12-20，M 系列 MacBook，系统负载较高时的 Chrome）：每张 2.4–3.6 秒，页面会显示每张的实际耗时。2026-12-24 在电脑较空闲时重测：手机大小的无头 Chrome 里每张中位数约 0.3 秒，用开发者工具把 CPU 降速 4 倍后约 1.2 秒（各 5 张，`node video/speed.mjs`）。这是模拟，真手机还没有实测。模型首次加载约 88 MB，之后走浏览器缓存。
 
 结论很直白：盗图检测对裁剪、镜像、加水印、重压缩已经可靠；对大幅裁剪、截屏和多种改动叠加还不行（11%–54%），这是下一步要补的。
 
@@ -129,6 +142,7 @@ python3 ml/make_pairs.py ml/pairs_annotation.csv data/raw/fakebrand/train data/p
 node ml/embed.mjs data/pairs data/feats/pairs.jsonl
 python3 ml/pairs_eval.py data/feats/fakebrand.jsonl data/feats/pairs.jsonl ml/pairs_annotation.csv ml/pairs_excluded.csv docs/model/prompts.json docs/results/pairs_results.json
 node ml/stolen_eval.mjs data/raw/fakebrand/train data/feats/fakebrand.jsonl docs/samples/samples.json docs
+node ml/stolen_scale.mjs data/raw/fakebrand/train data/feats/fakebrand.jsonl docs/samples/samples.json docs
 node ml/make_demo_samples.mjs data/raw/fakebrand/train docs
 ```
 `ml/pairs_annotation.csv` 是人工从对比图上的文字读出的「哪一半是正品」；`ml/pairs_excluded.csv` 列出裁剪后仍能看到标签字样、因此被剔除的对，以及剔除原因。
@@ -144,7 +158,7 @@ node video/record.mjs long video/out    # 约 2.5 分钟
 ## 局限 Limitations
 
 - 受控测试只有 51 对（Gucci 25、LV 12、Nike 7、Adidas 7），置信区间仍宽（59–83%）；跨品类不迁移（Gucci/LV → 球鞋 43%），同品类内不同款式、不同部位之间的泛化没有单独测。对比图来自网上鉴定帖，切图后部分仍带手指 emoji、红框等标注（只保留真假两边都有、颜色相同的）。
-- 盗图库只有 1,010 张；库变大后近邻更多，误报会上升，阈值需要在大库上重新标定。真实部署要接入爬虫和平台商品库。
+- 盗图库只有 1,010 张；库从 253 张加到 1,010 张时，找回率从 80.8% 降到 73.6%，报警从 1.7% 升到 2.3%；库再大多少会怎样没有测，阈值需要在大库上重新标定。真实部署要接入爬虫和平台商品库。
 - 演示里的证书用仓库中公开的 demo 私钥在浏览器签名，只能证明流程；正式版私钥放在服务器 HSM，验证方式不变。
 - 案件队列存在浏览器本地（localStorage），没有多用户后端。
 - 数据集许可为 CC BY-NC 4.0，只用于非商业演示；商业化需要自建数据，来源是鉴定师复核产生的成对样本。
