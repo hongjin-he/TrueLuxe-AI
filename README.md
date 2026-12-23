@@ -8,7 +8,7 @@
 
 ## 想法（中文）
 
-二手奢侈品买卖最大的障碍是信任。买家隔着屏幕摸不到实物，担心买到假货；卖家明明是正品，却很难自证，只能接受压价，或者把货寄给鉴定机构，等上几天、付一笔不低的费用。现有的 AI 鉴定工具大多要配专用显微镜，主要服务 B2B 商家，进不了闲鱼这类开放的 C2C 交易流程。线上还有另一类常见骗局：卖家盗用别人的正品图片或官网图来卖假货，买家根本无从分辨。
+二手奢侈品买卖最大的障碍是信任。买家隔着屏幕摸不到实物，担心买到假货；卖家明明是正品，却很难自证，只能接受压价，或者把货寄给鉴定机构，等上几天、付一笔不低的费用。现有的 AI 鉴定工具主要服务 B2B 商家，按月订阅（Entrupy 自 2026-05-18 起也只用手机拍照，入门价 139 美元/月），进不了闲鱼这类开放的 C2C 交易流程。线上还有另一类常见骗局：卖家盗用别人的正品图片或官网图来卖假货，买家根本无从分辨。
 
 TrueLuxe AI 把鉴定做成交易流程里的一步，分五层：
 
@@ -20,7 +20,7 @@ TrueLuxe AI 把鉴定做成交易流程里的一步，分五层：
 
 ## Idea (English)
 
-Trust is the bottleneck of the second-hand luxury market. Buyers cannot touch the item, so they fear counterfeits; honest sellers cannot easily prove authenticity, so they accept lower prices or ship the item to an authentication service and wait days for a costly report. Existing AI authenticators mostly require dedicated microscope hardware and serve B2B merchants, so they do not fit open C2C marketplaces such as Xianyu. A second common fraud is photo theft: a seller lists a fake item using someone else's genuine photos or official product shots.
+Trust is the bottleneck of the second-hand luxury market. Buyers cannot touch the item, so they fear counterfeits; honest sellers cannot easily prove authenticity, so they accept lower prices or ship the item to an authentication service and wait days for a costly report. Existing AI authenticators mostly serve B2B merchants on monthly plans (Entrupy has also been phone-only since 18 May 2026, from $139/month), so they do not fit open C2C marketplaces such as Xianyu. A second common fraud is photo theft: a seller lists a fake item using someone else's genuine photos or official product shots.
 
 TrueLuxe AI turns authentication into one step of the transaction, using nothing but a phone camera, with all inference running on the user's device:
 
@@ -65,7 +65,7 @@ Every accuracy number in this repository is measured by us on public data, with 
 | 审计：同一张图同时被标成真和假 | 15 组（35 张，已剔除） |
 | **受控测试：同一张对比图切出的真 / 假两半，直接训练的模型** | **24/51 = 47%**（p=0.78，和抛硬币没有区别） |
 | 受控测试：CLIP 零样本（"authentic" vs "counterfeit" 提示词） | 25/51 = 49% |
-| 受控测试：用成对样本训练（留一法） | 37/51 = 73%（95% 区间 59–83%，p=0.002） |
+| 受控测试：用成对样本训练（留一法） | 37/51 = 73%（95% 区间 59–83%，p=0.002）。这是「真假并排，挑出假的」的正确率；只看单件、没有对照时，按等方差正态假设换算约 66%（56–75%） |
 | 跨品类：只用 Gucci/LV 的对训练，测 Nike/Adidas 的对 | 6/14 = 43%（没有迁移） |
 
 正品图多是商家棚拍，假货图多是鉴定帖里带标注的局部特写，模型学到的是拍摄风格。受控测试把拍摄条件固定住（同一个人、同一盏灯、同一部手机），只剩商品本身的差别，结果接近随机。成对训练有提升：12 月 21 日把对照集从 37 对（Gucci、LV）扩到 51 对（加入 Nike 7 对、Adidas 7 对），留一法从 24/37 = 65%（p=0.10）升到 37/51 = 73%（p=0.002），第一次显著好于随机；原来 37 对在更大训练集下是 27/37，新加的 14 对是 10/14。但这个提升只在同品类内成立：只用 Gucci/LV 训练去测球鞋，6/14 = 43%，和随机一样。所以数据飞轮要按款式分别攒样本。学习曲线（6 → 30 对训练样本：56% → 63%，混合品类后同样样本数略低于之前的 57% → 65%）见 Demo 的「评测」页。
