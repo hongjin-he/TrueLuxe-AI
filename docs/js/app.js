@@ -1,5 +1,6 @@
-import * as E from './engine.js?v=20261224a';
-import { issue, verify, tamper, sha256hex } from './cert.js?v=20261224a';
+import * as E from './engine.js?v=20261226a';
+import { issue, verify, tamper, sha256hex } from './cert.js?v=20261226a';
+import { BASE, costs, cheapest, triageRange } from './cost.js?v=20261226a';
 
 const $ = (s, r = document) => r.querySelector(s);
 const app = $('#app');
@@ -257,7 +258,7 @@ function bars(rows, max = 1, fmt = (v) => (v * 100).toFixed(0) + '%') {
 
 async function viewTech() {
   app.innerHTML = '<p class="sub">加载评测结果…</p>';
-  const j = (p) => fetch(p + '?v=20261224a').then((r) => r.json());
+  const j = (p) => fetch(p + '?v=20261226a').then((r) => r.json());
   const [A, P, St, Sc] = await Promise.all(['auth_results', 'pairs_results', 'stolen_results', 'stolen_scale'].map((n) => j(`results/${n}.json`)));
   const R = Sc.after_review;
   const g = A.models.gucci.all_images, aud = A.audit.gucci;
@@ -290,7 +291,7 @@ async function viewTech() {
     <p>正品图多是商家棚拍，假货图多是鉴定帖里的局部特写，模型学到的是「拍摄风格」而不是真假。所以我们做了一个受控测试：从同一张对比图里切出正品和假货两半（同一个人、同一盏灯、同一部手机），看模型能不能分对。</p>
     ${bars([['直接训练的模型（看起来 ' + (g.acc * 100).toFixed(0) + '%）', P.naive_model.pairwise_acc, '#b4372f', `受控测试 ${P.naive_model.k}/${P.naive_model.n}，和抛硬币一样`],
       ['CLIP 零样本（"正品" vs "假货"提示词）', P.zero_shot.pairwise_acc, '#b7791f', `${P.zero_shot.k}/${P.zero_shot.n}`],
-      ['用成对样本训练（留一法）', P.paired_model_loo.pairwise_acc, '#2f7d4f', `${P.paired_model_loo.k}/${P.paired_model_loo.n}，95% 区间 ${(P.paired_model_loo.ci95[0] * 100).toFixed(0)}–${(P.paired_model_loo.ci95[1] * 100).toFixed(0)}%，p=${P.paired_model_loo.p_vs_chance.toFixed(2)}`]])}
+      ['用成对样本训练（留一法）', P.paired_model_loo.pairwise_acc, '#2f7d4f', `${P.paired_model_loo.k}/${P.paired_model_loo.n}，95% 区间 ${(P.paired_model_loo.ci95[0] * 100).toFixed(0)}–${(P.paired_model_loo.ci95[1] * 100).toFixed(0)}%，p=${P.paired_model_loo.p_vs_chance.toFixed(3)}`]])}
     <h3>数据飞轮：成对样本越多，平均准确率越高（样本还少，区间很宽）</h3>
     ${bars(lc.map(([n, m, lo, hi]) => [`${n} 对训练样本`, m, '#b8913f', `10–90% 区间 ${(lo * 100).toFixed(0)}–${(hi * 100).toFixed(0)}%`]))}
     <p class="small">结论：公开数据不够做可靠的自动鉴定。产品因此这样设计：AI 先做它已经做得可靠的事（盗图、质检、角度），真假交给鉴定师；鉴定师每判一件，就多一对同条件的训练样本。自动放行的门槛是受控测试下限 ≥95%，现在没有达到，所以自动放行是关的。</p></div>
@@ -301,6 +302,57 @@ async function viewTech() {
     <li>数据集许可 CC BY-NC 4.0，只用于非商业演示。商业化需要自建数据（鉴定师复核产生的成对样本）。</li></ul></div>`;
 }
 
+// ---------- business value: what a shop should do with one incoming item ----------
+const PLANS = {
+  none: ['不鉴定，直接收', '漏掉的假货全亏'],
+  triage: ['TrueLuxe：手机初筛，可疑的转人工', '我们的方案'],
+  human: ['每件都请真人看图', '每件都付一次鉴定费'],
+  spec: ['专业 AI 鉴定服务', '约 25 美元一件'],
+  inp: ['拿去门店当面鉴定', '300 港元加路费'],
+  app: ['手机初筛，机器直接拍板', '准确率没到门槛，我们没有开放'],
+  stolen: ['只查盗图', '不看细节'],
+  app_human: ['先查盗图，其余全部真人看图', ''],
+};
+const hk = (v) => 'HK$' + Math.round(v).toLocaleString('en-US');
+function viewValue() {
+  const toV = (x) => { const v = 10 ** x; const u = v < 1000 ? 10 : v < 10000 ? 100 : 1000; return Math.round(v / u) * u; };
+  app.innerHTML = `
+  <h1>店里收一件二手货，怎么验最省？</h1>
+  <p class="sub">一件货的平均成本 = 鉴定费 + 漏掉假货的损失 + 冤枉真货的损失。拖动下面三项，看哪种做法最便宜。</p>
+  <div class="card">
+    <div class="sl"><label for="v">货价</label><output id="vo"></output><input id="v" type="range" min="2.3" max="4.9" step="0.01" value="3.176"></div>
+    <div class="sl"><label for="pp">收来的货里，假货占多少</label><output id="po"></output><input id="pp" type="range" min="1" max="30" step="1" value="8"></div>
+    <div class="sl"><label for="hf">请真人看一次图</label><output id="ho"></output><input id="hf" type="range" min="20" max="200" step="2" value="78"></div>
+  </div>
+  <div class="verdict" id="say" aria-live="polite"></div>
+  <div class="card"><h2>每件货的平均成本</h2><div id="cb"></div>
+    <p class="small" id="rng"></p></div>
+  <div class="card"><h2>这些数从哪来</h2><ul class="small">
+    <li><b>我们测的：</b>改过的盗图找回 73.6%，原创照片误报 1.0%；细节初筛单件约 66%（由 51 对并排对照的 73% 按正态假设换算）。</li>
+    <li><b>公开价格：</b>真人看图 10 美元起，专业 AI 服务每次约 21–28 美元，香港门店当面鉴定 300 港元。</li>
+    <li><b>假设，还没有店主数据：</b>假货占 8%、收到假货亏掉整个货价、毛利 15%、真人看图识别率 95%、店员拍照每件 5 港元。</li>
+    <li>高价货请真人看图更划算，所以我们只说自己是花钱鉴定之前的第一道筛查。模型和敏感性分析在仓库 <a href="https://github.com/hongjin-he/TrueLuxe-AI/tree/main/business">business/</a>。</li></ul></div>`;
+  const draw = () => {
+    const V = toV(+$('#v').value), p = +$('#pp').value / 100, h = +$('#hf').value;
+    const o = { p, c_human: h }, c = costs(V, o), best = cheapest(c);
+    $('#vo').textContent = hk(V); $('#po').textContent = Math.round(p * 100) + '%'; $('#ho').textContent = hk(h);
+    const keys = ['triage', 'none', 'human', 'spec', 'inp', 'app']; if (!keys.includes(best)) keys.push(best);
+    const max = Math.max(...keys.map((k) => c[k]));
+    $('#cb').innerHTML = keys.map((k) => `<div class="cr ${k === best ? 'best' : ''}"><div class="row" style="justify-content:space-between;flex-wrap:nowrap"><span>${PLANS[k][0]}${k === best ? ' <span class="tag ok">最省</span>' : ''}</span><b>${hk(c[k])}</b></div>
+      <div class="bar" style="height:10px"><i style="width:${(c[k] / max) * 100}%;background:${k === best ? 'var(--ok)' : '#cdbfa6'}"></i></div><div class="small">${PLANS[k][1]}</div></div>`).join('');
+    const others = Object.entries(c).filter(([k]) => !['triage', 'app', 'stolen', 'app_human'].includes(k)).map(([, v]) => v);
+    const save = Math.min(...others) - c.triage, el = $('#say');
+    el.className = 'verdict ' + (best === 'triage' ? 'ok' : 'wait');
+    el.innerHTML = best === 'triage'
+      ? `<h2>先用手机筛一遍，每件平均省 ${hk(save)}</h2><p style="margin:0">比「${PLANS[Object.keys(c).filter((k) => ['none', 'human', 'spec', 'inp'].includes(k)).reduce((a, b) => (c[b] < c[a] ? b : a))][0]}」便宜。只有筛出来可疑的，才付真人鉴定费。</p>`
+      : `<h2>这个价位，${PLANS[best][0]}更划算</h2><p style="margin:0">手机初筛加人工每件平均 ${hk(c.triage)}，最省的做法是 ${hk(c[best])}。${best === 'app' ? '不过机器单独判断的准确率还没到门槛，我们不建议这样做。' : ''}</p>`;
+    const r = triageRange(o);
+    $('#rng').textContent = r ? `假货占 ${Math.round(p * 100)}%、真人看图 ${hk(h)} 时，「手机初筛 + 可疑转人工」在货价约 ${hk(Math.round(r[0] / 10) * 10)} 到 ${hk(Math.round(r[1] / 10) * 10)} 之间最省。` : '在这组条件下，没有哪个货价是「手机初筛 + 可疑转人工」最省。';
+  };
+  ['#v', '#pp', '#hf'].forEach((k) => { $(k).oninput = draw; });
+  draw();
+}
+
 // ---------- router ----------
 function route() {
   const h = location.hash.replace(/^#\/?/, '');
@@ -309,6 +361,7 @@ function route() {
   document.querySelectorAll('.top nav a').forEach((a) => a.classList.toggle('on', a.dataset.route === name));
   if (name === 'review') { ensureModel(); viewReview(rest[0]); }
   else if (name === 'verify') viewVerify(rest.join('/'));
+  else if (name === 'value') viewValue();
   else if (name === 'tech') viewTech();
   else viewScan();
   window.scrollTo(0, 0);
