@@ -2,6 +2,8 @@
 
 **在线 Demo：<https://hongjin-he.github.io/TrueLuxe-AI/>**（手机、电脑都能打开；第一次加载要下载约 88 MB 的视觉模型，之后走缓存）
 
+**一分钟演示视频：<https://hongjin-he.github.io/TrueLuxe-AI/video/trueluxe_demo_1min.mp4>**（55 秒，中文字幕）
+
 **一句话：** 卖家用手机按标准角度拍几张照片，TrueLuxe AI 在几秒内完成「盗图检测 + 拍照质检 + 细节初筛」，拿不准的转给人工鉴定师复核，最后签发一张扫码即可验真的数字签名证书。不需要显微镜，也不需要任何专用硬件；模型在用户的浏览器里运行，照片不出设备。
 
 > Hackbridge Global AI Hackathon 2027（Cambridge × Hong Kong）· 赛道 05 AI × Business 产业落地
@@ -93,6 +95,10 @@ Every accuracy number in this repository is measured by us on public data, with 
 
 结论很直白：盗图检测对裁剪、镜像、加水印、重压缩已经可靠；对大幅裁剪、截屏和多种改动叠加还不行（11%–54%），这是下一步要补的。
 
+### 4. 店主能省多少
+
+用公开价格和上面的实测准确率，算一家二手店收一件货的平均成本。假货占 8%、真人看图 78 港元时，「手机初筛，可疑的转人工」在货价约 660–2,070 港元之间最省，每件最多省约 22 港元；更贵的货，每件都请真人看图更划算。假货比例、毛利等是假设，还没有店主数据。Demo 的「省多少」页可以自己拖参数，模型在 [`business/`](business/)。
+
 ## 架构 Architecture
 
 ```mermaid
@@ -117,7 +123,7 @@ flowchart LR
 ## 运行步骤 How to run
 
 ### 只看 Demo
-打开 <https://hongjin-he.github.io/TrueLuxe-AI/>。「鉴定」页可以用示例照片；「鉴定师」页处理案件、签发证书；「验证」页扫码或粘贴证书验真，还有篡改测试；「评测」页是全部结果。
+打开 <https://hongjin-he.github.io/TrueLuxe-AI/>。「鉴定」页可以用示例照片；「鉴定师」页处理案件、签发证书；「验证」页扫码或粘贴证书验真，还有篡改测试；「省多少」页算店主用哪种鉴定方式最省；「评测」页是全部结果。
 
 ### 本地运行 Demo
 ```bash
@@ -153,7 +159,7 @@ cd video && npm install && cd ..
 node video/record.mjs short video/out   # 约 1 分钟
 node video/record.mjs long video/out    # 约 2.5 分钟
 ```
-用本机 Chrome 无头模式录屏，字幕直接烧进画面，同时输出 `.srt`。
+用本机 Chrome 无头模式录屏，字幕直接烧进画面，同时输出 `.srt`。字幕里的准确率从 `docs/results/` 读取，成本从 `docs/js/cost.js` 计算。成片在 [`docs/video/`](docs/video/)。
 
 ## 局限 Limitations
 

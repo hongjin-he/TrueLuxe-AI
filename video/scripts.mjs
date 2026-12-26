@@ -3,6 +3,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { costs } from '../docs/js/cost.js';
 
 const docs = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../docs');
 const R = (f) => JSON.parse(fs.readFileSync(path.join(docs, 'results', f)));
@@ -10,6 +11,8 @@ const A = R('auth_results.json'), P = R('pairs_results.json'), St = R('stolen_re
 const pct = (v) => Math.round(v * 100) + '%';
 const naive = pct(A.models.gucci.all_images.acc), ctrl = pct(P.naive_model.pairwise_acc), paired = pct(P.paired_model_loo.pairwise_acc);
 const rec = pct(St.overall.fused), fa = (St.false_alarm_rate.fused * 100).toFixed(1) + '%';
+
+const c1500 = costs(1500), hk = (v) => Math.round(v) + ' 港元';
 
 const sample = (label) => async ({ page }) => {
   await page.evaluate((l) => [...document.querySelectorAll('.samples button')].find((b) => b.textContent.includes(l)).click(), label);
@@ -25,6 +28,11 @@ const removeStolen = async ({ page }) => page.evaluate(() => {
   card?.querySelector('[data-del]')?.click();
 });
 const typeInto = (sel, text) => async ({ page }) => { await page.waitForSelector(sel); await page.click(sel, { clickCount: 3 }); await page.type(sel, text, { delay: 35 }); };
+// drag the price slider (log10 HKD) to a target value, step by step so it is visible on screen
+const dragPrice = (to) => async ({ page, sleep }) => {
+  const from = await page.$eval('#v', (e) => +e.value);
+  for (let i = 1; i <= 24; i++) { await page.$eval('#v', (e, x) => { e.value = x; e.dispatchEvent(new Event('input')); }, from + (to - from) * i / 24); await sleep(45); }
+};
 const reviewLatest = async ({ page }) => { await page.waitForSelector('a.btn[href^="#/review/"]'); await page.click('a.btn[href^="#/review/"]'); };
 
 const flow = (long) => [
@@ -40,7 +48,7 @@ const flow = (long) => [
   { say: '删掉盗图，用自己拍的照片提交。', do: removeStolen, wait: 1200 },
   ...(long ? [{ do: removeStolen, wait: 600 }] : []),
   { do: click('#submit') }, { do: scrollTo('#result', 'start'), wait: 600 },
-  { say: `细节模型在同场景对照测试里只有 ${paired}，没达到自动放行门槛，所以真假交给鉴定师。`, wait: long ? 6500 : 5200 },
+  { say: `细节模型挑假货，真假并排测试只对 ${paired}，没到放行门槛，所以真假交给鉴定师。`, wait: long ? 6500 : 4000 },
   { say: '鉴定师后台：AI 把证据摆好，鉴定师下结论、写理由。', do: reviewLatest, wait: 1500 },
   { do: scrollTo('#detail', 'start'), wait: long ? 3000 : 1800 },
   { do: typeInto('#why', '走线密度、Logo 字距与正品参照一致，五金刻字清晰。') },
@@ -50,10 +58,14 @@ const flow = (long) => [
   { do: async ({ page }) => page.waitForSelector('#vres .cert', { timeout: 30000 }) }, { do: scrollTo('#vres', 'start'), wait: long ? 3500 : 2500 },
   { say: '如果有人把结论改掉，签名立刻失效。', do: click('#tamper') },
   { do: async ({ page }) => page.waitForFunction(() => document.querySelector('#vres')?.textContent.includes('签名无效')) }, { do: scrollTo('#vres', 'start'), wait: long ? 4000 : 3200 },
-  { say: `最后说准确率。公开数据上直接训练，交叉验证有 ${naive}；但我们发现它被数据里的捷径抬高了。`, do: go('#/tech'), wait: 1500 },
+  { say: `店主为什么用：收一件 1,500 港元的货，先用手机筛、可疑的才请真人，平均每件 ${hk(c1500.triage)}，每件都请真人是 ${hk(c1500.human)}。`, do: go('#/value'), wait: 600 },
+  { do: async ({ page }) => page.waitForSelector('#cb .best') }, { do: scrollTo('#say', 'start'), wait: long ? 6000 : 5000 },
+  { say: '货价和假货比例都能自己拖。贵的货，页面会直接说请真人更划算。', do: top, wait: 700 },
+  { do: dragPrice(4.0), wait: long ? 4500 : 2800 },
+  { say: `准确率我们照实说：公开数据上看起来有 ${naive}，换成同一张照片里的真假对照，只剩 ${ctrl}。`, do: go('#/tech'), wait: 900 },
   { do: async ({ page }) => page.waitForFunction(() => document.body.textContent.includes('我们为什么不相信')) },
-  { do: scrollTo('.card:nth-of-type(3)', 'start'), wait: long ? 5000 : 3500 },
-  { say: `在同一张照片切出的真假对照里，它只有 ${ctrl}，跟抛硬币一样。所以我们只放行验证过的部分。`, do: scrollBy(330), wait: long ? 6500 : 5000 },
+  { do: scrollTo('.card:nth-of-type(3)', 'start'), wait: long ? 5500 : 4300 },
+  ...(long ? [{ say: '跟抛硬币一样。所以我们只放行验证过的部分，真假由鉴定师定。', do: scrollBy(330), wait: 5000 }] : []),
   ...(long ? [
     { say: '鉴定师每判一件，就多一对同条件的训练样本：样本越多，准确率越高。这是我们的数据飞轮。', do: scrollBy(380), wait: 6500 },
     { say: '盗图检测的逐项结果、局限和复现脚本都在 GitHub 仓库里。', do: go('#/tech'), wait: 800 },
