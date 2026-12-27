@@ -23,10 +23,11 @@ const scrollBy = (y) => async ({ page }) => page.evaluate((d) => window.scrollBy
 const top = async ({ page }) => page.evaluate(() => window.scrollTo({ top: 0, behavior: 'smooth' }));
 const click = (sel) => async ({ page }) => { await page.waitForSelector(sel, { timeout: 60000 }); await page.click(sel); };
 const go = (hash) => async ({ page, base }) => { await page.evaluate((h) => { location.hash = h; }, hash); };
-const removeStolen = async ({ page }) => page.evaluate(() => {
-  const card = [...document.querySelectorAll('.ph')].find((c) => c.textContent.includes('网上已有此图'));
-  card?.querySelector('[data-del]')?.click();
-});
+const removePhoto = (flag) => async ({ page }) => page.evaluate((f) => {
+  const card = [...document.querySelectorAll('.ph')].find((c) => c.textContent.includes(f));
+  if (!card) throw new Error('no photo is marked ' + f);
+  card.querySelector('[data-del]').click();
+}, flag);
 const typeInto = (sel, text) => async ({ page }) => { await page.waitForSelector(sel); await page.click(sel, { clickCount: 3 }); await page.type(sel, text, { delay: 35 }); };
 // drag the price slider (log10 HKD) to a target value, step by step so it is visible on screen
 const dragPrice = (to) => async ({ page, sleep }) => {
@@ -45,8 +46,8 @@ const flow = (long) => [
   { say: '这张是把别人商品页的图截屏后再上传：系统在已收录的网图里找到了原图。', do: sample('盗用网图·截屏') },
   { do: analysed(long ? 4 : 3) }, { do: scrollTo('#photos', 'end'), wait: long ? 5000 : 3800 },
   ...(long ? [{ say: `测试中，被裁剪、压缩、截屏、加水印的网图有 ${rec} 被找回，原创照片误报 ${fa}。`, wait: 5000 }] : []),
-  { say: '删掉盗图，用自己拍的照片提交。', do: removeStolen, wait: 1200 },
-  ...(long ? [{ do: removeStolen, wait: 600 }] : []),
+  { say: long ? '删掉盗图和糊掉的照片，用自己拍的提交。' : '删掉盗图，用自己拍的照片提交。', do: removePhoto('网上已有此图'), wait: 1200 },
+  ...(long ? [{ do: removePhoto('照片模糊'), wait: 900 }] : []),
   { do: click('#submit') }, { do: scrollTo('#result', 'start'), wait: 600 },
   { say: `细节模型挑假货，真假并排测试只对 ${paired}，没到放行门槛，所以真假交给鉴定师。`, wait: long ? 6500 : 4000 },
   { say: '鉴定师后台：AI 把证据摆好，鉴定师下结论、写理由。', do: reviewLatest, wait: 1500 },
@@ -67,7 +68,7 @@ const flow = (long) => [
   { do: scrollTo('.card:nth-of-type(3)', 'start'), wait: long ? 5500 : 4300 },
   ...(long ? [{ say: '跟抛硬币一样。所以我们只放行验证过的部分，真假由鉴定师定。', do: scrollBy(330), wait: 5000 }] : []),
   ...(long ? [
-    { say: '鉴定师每判一件，就多一对同条件的训练样本：样本越多，准确率越高。这是我们的数据飞轮。', do: scrollBy(380), wait: 6500 },
+    { say: '鉴定师每判一件，就多一对同条件的训练样本。目前看样本越多，平均准确率越高，但样本还少，要继续攒。', do: scrollBy(380), wait: 6500 },
     { say: '盗图检测的逐项结果、局限和复现脚本都在 GitHub 仓库里。', do: go('#/tech'), wait: 800 },
     { do: scrollTo('.card:nth-of-type(2)', 'start'), wait: 5000 },
   ] : []),

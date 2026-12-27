@@ -4,6 +4,8 @@
 
 **一分钟演示视频：<https://hongjin-he.github.io/TrueLuxe-AI/video/trueluxe_demo_1min.mp4>**（55 秒，中文字幕）
 
+**完整流程视频：<https://hongjin-he.github.io/TrueLuxe-AI/video/trueluxe_demo_2min.mp4>**（2 分 24 秒，中文字幕；多了糊照片重拍、盗图检测的测试数字、样本量与准确率）
+
 **一句话：** 卖家用手机按标准角度拍几张照片，TrueLuxe AI 在几秒内完成「盗图检测 + 拍照质检 + 细节初筛」，拿不准的转给人工鉴定师复核，最后签发一张扫码即可验真的数字签名证书。不需要显微镜，也不需要任何专用硬件；模型在用户的浏览器里运行，照片不出设备。
 
 > Hackbridge Global AI Hackathon 2027（Cambridge × Hong Kong）· 赛道 05 AI × Business 产业落地
@@ -157,7 +159,7 @@ node ml/make_demo_samples.mjs data/raw/fakebrand/train docs
 ```bash
 cd video && npm install && cd ..
 node video/record.mjs short video/out   # 约 1 分钟
-node video/record.mjs long video/out    # 约 2.5 分钟
+node video/record.mjs long video/out    # 约 2 分 25 秒
 ```
 用本机 Chrome 无头模式录屏，字幕直接烧进画面，同时输出 `.srt`。字幕里的准确率从 `docs/results/` 读取，成本从 `docs/js/cost.js` 计算。成片在 [`docs/video/`](docs/video/)。
 

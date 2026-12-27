@@ -78,7 +78,7 @@ async function main() {
     if (step.say !== undefined) await say(step.say);
     if (step.do) await step.do(ctx);
     // the long cut holds each caption longer so it can be read (and voiced) at a natural pace
-    if (step.wait) await sleep(step.wait * (which === 'long' ? 1.9 : 1));
+    if (step.wait) await sleep(step.wait * (which === 'long' ? 1.45 : 1));
   }
   await say(null);
   await sleep(500);
