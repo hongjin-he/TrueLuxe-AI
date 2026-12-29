@@ -1,6 +1,6 @@
-import * as E from './engine.js?v=20261226a';
-import { issue, verify, tamper, sha256hex } from './cert.js?v=20261226a';
-import { BASE, costs, cheapest, triageRange } from './cost.js?v=20261226a';
+import * as E from './engine.js?v=20261229a';
+import { issue, verify, tamper, sha256hex } from './cert.js?v=20261229a';
+import { BASE, costs, cheapest, triageRange } from './cost.js?v=20261229a';
 
 const $ = (s, r = document) => r.querySelector(s);
 const app = $('#app');
@@ -65,8 +65,15 @@ function viewScan() {
     <h2>2 · 按标准角度拍照</h2>
     <div class="chips" id="views">${Object.entries(VIEWS).map(([k, v]) => `<span class="chip ${REQUIRED.includes(k) ? 'req' : ''}" data-v="${k}">${v}</span>`).join('')}</div>
     <p class="small">* 为必拍角度。AI 会自动识别每张照片拍的是哪个部位，并检查清晰度和曝光。</p>
-    <label class="drop"><input id="file" type="file" accept="image/*" multiple capture="environment">
-      <b>拍照或选择照片</b><br><span class="small">可多选；照片只在你的设备上处理，不会上传</span></label>
+    <details class="how"><summary>怎么拍、有什么要求</summary>
+      <ul><li><b>5 张</b>：整体、Logo、走线、五金、标签或编码，每个部位一张。细节那四张靠近拍，让部位占满大半个画面。</li>
+      <li><b>自己拍的原图</b>。不要截图、不要拼图、不要加滤镜或文字，网上存的图会被拦下。</li>
+      <li><b>看得清</b>：光线均匀，别反光，手别抖。短边至少 ${E.QUALITY.minSide} 像素，手机原图都够。</li>
+      <li><b>格式</b>用 JPG、PNG 或 WebP。电脑上打不开 iPhone 的 HEIC，先存成 JPG，或者直接用手机打开本页。</li></ul></details>
+    <div class="pick"><label class="btn gold">拍照<input id="shoot" type="file" accept="image/*" capture="environment"></label>
+      <label class="btn ghost">从相册选（可多选）<input id="file" type="file" accept="image/*" multiple></label></div>
+    <p class="small" id="fileerr" role="status"></p>
+    <p class="small">照片只在你的设备上处理，不会上传。</p>
     <div class="small" style="margin-top:12px">没有实物？试试示例照片（来自公开数据集；「新照片」不在网图库里，也没参与训练）：</div>
     <div class="samples">${SAMPLES.map((s) => `<button data-s="${s.f}"><img src="${s.f}" alt=""><span>${s.t}</span></button>`).join('')}</div>
   </div>
@@ -74,7 +81,7 @@ function viewScan() {
   <div style="margin:14px 0"><button class="btn gold" id="submit" disabled>开始鉴定</button> <button class="btn ghost" id="clear">清空</button></div>
   <div id="result"></div>`;
   paintStatus(); ensureModel(); paintPhotos();
-  $('#file').onchange = (e) => addPhotos([...e.target.files]);
+  for (const id of ['#shoot', '#file']) $(id).onchange = (e) => { const fs = [...e.target.files]; e.target.value = ''; addPhotos(fs); };
   app.querySelectorAll('.samples button').forEach((b) => (b.onclick = () => addPhotos([b.dataset.s])));
   $('#clear').onclick = () => { S.photos = []; paintPhotos(); $('#result').innerHTML = ''; };
   $('#submit').onclick = submit;
@@ -82,12 +89,17 @@ function viewScan() {
 
 async function addPhotos(list) {
   await ensureModel();
+  const failed = [];
+  $('#fileerr').textContent = '';
   for (const f of list) {
-    const img = await E.fileToImage(f);
+    let img;
+    try { img = await E.fileToImage(f); } catch { failed.push(f.name || f); continue; }
     const p = { id: crypto.randomUUID().slice(0, 8), thumb: E.thumb(img), name: typeof f === 'string' ? f.split('/').pop() : f.name, pending: true };
     S.photos.push(p); paintPhotos();
     p.a = await E.analyse(img); p.pending = false; paintPhotos();
   }
+  const el = $('#fileerr');
+  if (el && failed.length) el.innerHTML = `<span class="tag bad">打不开</span> ${failed.map(esc).join('、')}。请换成 JPG、PNG 或 WebP；iPhone 的 HEIC 照片可以直接用手机打开本页来选。`;
 }
 
 function photoCard(p) {
@@ -137,7 +149,7 @@ async function submit() {
     <div class="verdict bad"><h2>⛔ 发现盗图，listing 已拦截</h2>
     <p>${stolen.length} 张照片与网上已收录的图片是同一张（裁剪、截屏、压缩、加水印后照样能认出来）。卖家需要上传自己拍的实物照片；案件已转鉴定师复核。</p></div>` : `
     <div class="verdict wait"><h2>🕒 已转人工鉴定师复核</h2>
-    <p>照片都是原创，没有在网上找到。细节模型 v0 在受控测试中两两判断正确率 ${(det.pairwise_acc_loo * 100).toFixed(0)}%（95% 区间 ${(det.ci95[0] * 100).toFixed(0)}–${(det.ci95[1] * 100).toFixed(0)}%），还没达到「下限 ≥95%」的自动放行门槛，所以真假由鉴定师决定。鉴定师的每个判断都会成为新的训练数据。</p></div>`) + `
+    <p>在已收录的 ${S.assets.gallery} 张网图里没有找到这些照片。这个库还很小，没找到不等于一定是自己拍的。细节模型 v0 在受控测试中两两判断正确率 ${(det.pairwise_acc_loo * 100).toFixed(0)}%（95% 区间 ${(det.ci95[0] * 100).toFixed(0)}–${(det.ci95[1] * 100).toFixed(0)}%），还没达到「下限 ≥95%」的自动放行门槛，所以真假由鉴定师决定。鉴定师的每个判断都会成为新的训练数据。</p></div>`) + `
     <div class="card"><div class="kv"><span>案件编号</span><span class="mono">${c.id}</span></div>
     <div class="kv"><span>AI 初检总耗时</span><span>${(c.ms / 1000).toFixed(1)} 秒（${photos.length} 张照片，本机运行）</span></div>
     <div class="kv"><span>必拍角度</span><span>${covered.length}/${REQUIRED.length}${missing.length ? ' · 缺 ' + missing.join('、') : ''}</span></div>
@@ -258,7 +270,7 @@ function bars(rows, max = 1, fmt = (v) => (v * 100).toFixed(0) + '%') {
 
 async function viewTech() {
   app.innerHTML = '<p class="sub">加载评测结果…</p>';
-  const j = (p) => fetch(p + '?v=20261226a').then((r) => r.json());
+  const j = (p) => fetch(p + '?v=20261229a').then((r) => r.json());
   const [A, P, St, Sc] = await Promise.all(['auth_results', 'pairs_results', 'stolen_results', 'stolen_scale'].map((n) => j(`results/${n}.json`)));
   const R = Sc.after_review;
   const g = A.models.gucci.all_images, aud = A.audit.gucci;
